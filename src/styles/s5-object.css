@@ -1,0 +1,57 @@
+/* S5 · The object (REF-C). Bone field, ink type, one row of mixed cards on a shared midline. */
+.s5 { --k: 0.8; background: var(--bone); color: var(--ink); align-items: center; text-align: center; --fg: var(--ink); --fg-inv: var(--bone); --fg-mute: var(--mute-on-bone); }
+.s5__title { display: flex; justify-content: center; white-space: pre; color: var(--ink); }
+.clump { display: inline-block; will-change: transform; }
+.s5__sentence { max-width: 17em; margin: 0 auto; color: var(--ink); }
+.s5__count { color: var(--ink); font-variant-numeric: tabular-nums; }
+
+.row {
+  width: 100%; overflow-x: auto; overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  touch-action: pan-x pan-y;
+}
+.row::-webkit-scrollbar { display: none; }
+.row__track {
+  display: flex; align-items: center; gap: 20px; width: max-content;
+  padding: 0 max(var(--m), calc(50vw - 150px));
+}
+.card { flex: none; position: relative; scroll-snap-align: center; text-align: left; color: var(--ink); }
+.card--img { display: flex; flex-direction: column; gap: 10px; width: calc(var(--w) * var(--k) * 1px); }
+.card__media {
+  width: 100%; height: calc(var(--h) * var(--k) * 1px); border-radius: 10px; overflow: hidden;
+  background: var(--ink); transform: translateZ(0);
+}
+.card__media img { width: 100%; height: 100%; object-fit: cover; transform: scale(1); transition: transform 0.6s var(--ease-out); user-select: none; -webkit-user-drag: none; }
+.card--img:hover .card__media img { transform: scale(1.04); }
+.card figcaption { display: grid; gap: 4px; align-content: start; min-height: 5.2em; }
+.card figcaption .micro { color: var(--mute-on-bone); }
+.card__cap { font: 400 var(--body) / 1.35 var(--f-sans); max-width: 30ch; text-wrap: pretty; }
+.card--text {
+  width: calc(var(--w) * var(--k) * 1px); height: calc(var(--h) * var(--k) * 1px); border-radius: 10px;
+  padding: 18px; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start;
+}
+.card--grey { background: var(--card-grey); }
+.card--outline { border: 1px solid var(--ink); }
+.card__title { font: 400 calc(44px * min(1, var(--k) + 0.15)) / 0.9 var(--f-display); text-transform: uppercase; }
+.card__body { font: 400 var(--body) / 1.35 var(--f-sans); }
+.card .pill { --fg: var(--ink); --fg-inv: var(--bone); color: var(--ink); }
+
+.is-motion .s5 { height: 100vh; min-height: 0; padding: 0; display: block; z-index: 20; }
+.is-motion .s5__title { position: absolute; left: 0; right: 0; top: 16vh; transform: translateY(-50%); }
+.is-motion .s5__sentence { position: absolute; left: 50%; top: 30vh; transform: translate(-50%, -50%); width: min(17em, calc(100% - 2 * var(--m))); }
+.is-motion .row { position: absolute; left: 0; right: 0; top: 62vh; transform: translateY(-50%); overflow: visible; scroll-snap-type: none; }
+.is-motion .row__track { padding: 0; will-change: transform; }
+.is-motion .s5__count { position: absolute; left: 0; right: 0; bottom: calc(var(--m) + 52px); text-align: center; }
+
+/* Phone: native horizontal scroller with centre snap, not pinned. */
+@media (max-width: 639px) {
+  .is-motion .s5 { --k: 1; }
+  .is-motion .row { overflow-x: auto; scroll-snap-type: x mandatory; }
+  .is-motion .row__track { padding: 0 14vw; }
+  .is-motion .card--img, .is-motion .card--text { max-width: 72vw; }
+  .is-motion .card__media { height: auto; aspect-ratio: var(--w) / var(--h); }
+  .is-motion .card--text { height: auto; aspect-ratio: var(--w) / var(--h); }
+  .is-motion .s5__title { top: 14vh; }
+  .is-motion .s5__sentence { top: 26vh; }
+  .is-motion .row { top: 60vh; }
+}

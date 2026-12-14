@@ -1,0 +1,16 @@
+/* S4 · The dot. The red is flat #D4121A edge to edge: no gradient, glow, vignette or texture. */
+.s4 { background: var(--red); color: #FFFFFF; align-items: center; text-align: center; }
+.s4__red { display: none; }
+.s4__title { display: flex; flex-direction: column; align-items: center; color: #FFFFFF; }
+.s4__line { display: block; }
+
+.is-motion .s4 { height: 100vh; min-height: 0; padding: 0; display: block; z-index: 20; background: transparent; }
+.is-motion .s4.is-bone { background: var(--bone); }
+.is-motion .s4__red {
+  display: block; position: absolute; inset: 0; background: var(--red);
+  clip-path: circle(0px at 50% 50%); visibility: hidden;
+}
+.is-motion .s4__title {
+  position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%);
+  text-align: center; opacity: 0;
+}

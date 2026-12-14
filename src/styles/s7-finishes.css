@@ -1,0 +1,43 @@
+/* S7 · Finishes */
+.s7__title { display: flex; flex-direction: column; color: var(--bone); }
+.s7__poster { position: relative; }
+.s7__poster .poster[hidden] { display: none; }
+.s7__poster .poster { transition: transform 0.6s var(--ease-out); }
+.s7.is-35 .s7__poster .poster { transform: scale(0.875); }
+.s7__finishes { display: grid; gap: 14px; }
+.s7__pills { display: flex; flex-wrap: wrap; gap: 10px; }
+.s7__lines { color: var(--bone); min-height: 2.9em; }
+.s7__controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.ruler { display: none; }
+
+.is-motion .s7 { height: 100vh; min-height: 0; padding: 0; display: block; }
+.is-motion .s7__poster { display: none; }
+.is-motion .s7__title { position: absolute; left: var(--m); top: 12vh; }
+.is-motion .s7__finishes {
+  position: absolute; z-index: 30; left: var(--m); top: 56vh;
+  width: max(calc(2 * var(--col) + var(--g)), 180px);
+}
+.is-motion .s7__pills { flex-direction: column; align-items: flex-start; gap: 10px; }
+.is-motion .s7__lines { max-width: 22ch; }
+.is-motion .s7__controls {
+  position: absolute; z-index: 30; right: var(--m); top: 56vh;
+  flex-direction: column; align-items: flex-end; gap: 12px;
+}
+.is-motion .ruler {
+  display: block; position: absolute; z-index: 30; left: calc(var(--m) + 10 * var(--step)); top: 0; height: 100px;
+  width: 1px; color: var(--bone); will-change: transform;
+}
+.ruler__line { position: absolute; inset: 0; background: currentColor; }
+.ruler__line::before, .ruler__line::after { content: ''; position: absolute; left: -5px; width: 11px; height: 1px; background: currentColor; }
+.ruler__line::before { top: 0; }
+.ruler__line::after { bottom: 0; }
+.ruler__n { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 639px) {
+  .is-motion .s7__title { top: 10vh; }
+  .is-motion .s7__finishes { left: var(--m); right: var(--m); width: auto; top: auto; bottom: calc(var(--m) + 150px + var(--vb)); }
+  .is-motion .s7__pills { flex-direction: row; flex-wrap: nowrap; justify-content: center; gap: 8px; }
+  .is-motion .s7__pills .pill { padding: 0 11px; letter-spacing: 0.03em; }
+  .is-motion .s7__lines { max-width: none; text-align: center; min-height: 2.9em; }
+  .is-motion .s7__controls { left: var(--m); right: var(--m); top: auto; bottom: calc(var(--m) + 80px + var(--vb)); flex-direction: row; justify-content: center; }
+}

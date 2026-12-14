@@ -1,0 +1,16 @@
+node_modules
+dist
+shots/
+# Generated audit reports (npm run audit writes them again).
+reports/
+# Third-party reference images used for the brief: not ours to publish.
+refs/
+# Local app and editor settings.
+.claude/
+.env
+.env.*
+# OS and log files.
+*.log
+.DS_Store
+Thumbs.db
+Desktop.ini

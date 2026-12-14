@@ -1,0 +1,93 @@
+/* Fonts: self-hosted WOFF2 from @fontsource, Latin subset only (copied to /public/fonts). */
+@font-face {
+  font-family: 'Anton';
+  src: url('/fonts/anton-latin-400-normal.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Outfit';
+  src: url('/fonts/outfit-latin-wght-normal.woff2') format('woff2-variations');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Instrument Serif';
+  src: url('/fonts/instrument-serif-latin-400-normal.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Instrument Serif';
+  src: url('/fonts/instrument-serif-latin-400-italic.woff2') format('woff2');
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+
+:root {
+  /* Colour */
+  --black: #050505;
+  --bone: #ECE8DF;
+  --ink: #0B0B0C;
+  --mute: #8A8A86;
+  --mute-on-bone: #5E5D5A;
+  --line: rgba(236, 232, 223, 0.16);
+  --card-grey: #C9C5BC;
+  --red: #D4121A; /* cursor dot, 3D enamel dot, the S4 red moment, favicon. Nothing else. */
+  --dial-light: #96989B;
+  --dial-dark: #47494C;
+  --finish-black: #1F1F21;
+  --finish-silver: #CFCFCD;
+  --finish-gunmetal: #71747A;
+
+  /* Type */
+  --f-display: 'Anton', 'Impact', 'Arial Narrow', sans-serif;
+  --f-serif: 'Instrument Serif', 'Times New Roman', serif;
+  --f-sans: 'Outfit', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --xl: clamp(96px, 17vw, 330px);
+  --l: clamp(64px, 9.5vw, 180px);
+  --accent: clamp(22px, 2.3vw, 40px);
+  --body: clamp(15px, 1.05vw, 18px);
+  --micro: 11px;
+
+  /* Grid */
+  --m: clamp(16px, 2.2vw, 40px);
+  --g: clamp(12px, 1.25vw, 24px);
+  --col: calc((100% - 2 * var(--m) - 11 * var(--g)) / 12);
+  --step: calc(var(--col) + var(--g));
+  /* The strip of a 100vh scene hidden under a phone browser's toolbar (0 on desktop and when
+     the toolbar is collapsed). Text pinned to a scene's bottom is lifted by it, so it stays
+     clear of the toolbar and lines up with the fixed bottom row. */
+  --vb: 0px;
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);      /* expo.out */
+  --ease-ui: cubic-bezier(0.215, 0.61, 0.355, 1);  /* power2.out */
+
+  /* Interface theme (set by scenes through data-theme on <html>) */
+  --fg: var(--bone);
+  --fg-mute: var(--mute);
+  --fg-inv: var(--black);
+}
+
+[data-theme='light'] { --fg: var(--ink); --fg-mute: var(--mute-on-bone); --fg-inv: var(--bone); }
+[data-theme='grey'] { --fg: var(--ink); --fg-mute: #2E2F31; --fg-inv: var(--bone); }
+[data-theme='red'] { --fg: #FFFFFF; --fg-mute: #FFFFFF; --fg-inv: var(--black); }
+
+@media (min-width: 640px) and (max-width: 1023px) {
+  :root { --xl: 15vw; }
+}
+@media (max-width: 639px) {
+  :root { --xl: 30vw; }
+}
+@media (max-width: 479px) {
+  :root { --micro: 10px; }
+}
+
+@supports (height: 100dvh) {
+  :root { --vb: calc(100lvh - 100dvh); }
+}
