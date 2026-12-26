@@ -1,26 +1,45 @@
+import { clamp01 } from './lib/math';
+
 /**
- * Keeps the visitor's place across the reloads the site makes itself (a phone rotating
- * between the phone, desktop and still layouts). One session entry, read once.
+ * Keeps the visitor's place across the reloads the site makes itself: when the window's new
+ * shape needs a different layout, and when the graphics card has dropped the 3D.
  */
+
 const KEY = 'guide-resume';
 
-export type Spot = { id: string; p: number };
+export interface Place {
+  /** The scene's id, s1 to s8. */
+  id: string;
+  /** How far through the scene, 0..1. */
+  progress: number;
+}
 
-export function reloadAt(spot: Spot) {
-  try { sessionStorage.setItem(KEY, JSON.stringify(spot)); } catch { /* storage blocked: start at the top */ }
+/** Remembers a place for the next load of the page. */
+export function keepPlace(place: Place) {
+  try {
+    sessionStorage.setItem(KEY, JSON.stringify(place));
+  } catch {
+    // Storage is blocked: the page starts from the top.
+  }
+}
+
+export function reloadAt(place: Place) {
+  keepPlace(place);
   location.reload();
 }
 
-export function takeSpot(): Spot | null {
+/** The place kept before the last reload, if there was one. It can be taken only once. */
+export function takePlace(): Place | null {
   try {
-    const v = sessionStorage.getItem(KEY);
+    const stored = sessionStorage.getItem(KEY);
     sessionStorage.removeItem(KEY);
-    const s = v ? (JSON.parse(v) as Spot) : null;
-    return s && typeof s.id === 'string' && Number.isFinite(s.p) ? s : null;
+    if (!stored) return null;
+    const { id, progress } = JSON.parse(stored) as Partial<Place>;
+    if (typeof id !== 'string' || typeof progress !== 'number' || Number.isNaN(progress)) {
+      return null;
+    }
+    return { id, progress: clamp01(progress) };
   } catch {
     return null;
   }
 }
-
-/** Short landscape touch screens (phones on their side) get the still layout. */
-export const SIDEWAYS = '(pointer: coarse) and (orientation: landscape) and (max-height: 500px)';

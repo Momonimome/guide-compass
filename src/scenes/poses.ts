@@ -1,211 +1,229 @@
-import { basePose, distFor, lerpPose, type Pose } from '../gl/stage';
-import { Chain } from '../gl/chain';
-import { CASE_TOP_Y, CASE_BOTTOM_Y } from '../gl/compass';
-import { Vector3 } from 'three';
+import { linePoint } from '../gl/chain-path';
+import {
+  DIAL_RADIUS,
+  DOT_RADIUS,
+  LID_OPEN,
+  PAIR_LEFT,
+  PAIR_RIGHT,
+  PENDANT_BOTTOM,
+  PENDANT_TOP,
+} from '../gl/dimensions';
+import { basePose, distFor, lerpPose, type Pose, viewHeight } from '../gl/pose';
+import { clamp, clamp01, DEG, ease, lerp, lerpLog, monotoneCubic, span } from '../lib/math';
+import { isNarrow, type View } from '../lib/viewport';
+import { BOTTOM_ROW_HEIGHT, pageMargin, topRowHeight } from '../ui/rows';
 
-/*
- * The 3D frame of every scene, as pure functions of viewport and progress.
- * Shared by the live scroll scenes and the poster capture.
+/**
+ * The 3D frame of every scene, as pure functions of the viewport and the scene's progress.
+ * The live scroll scenes and the poster renders share them, so the two always match.
  */
 
-export interface View { vw: number; vh: number; phone: boolean }
+const CASE_MM = 40;
 
-const D = Math.PI / 180;
-const TAN = Math.tan(14 * D);
-const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
-export const seg = (p: number, a: number, b: number) => clamp01((p - a) / (b - a));
-// GSAP naming: power1 = quad, power2 = cubic, power3 = quart.
-export const ease = {
-  p1io: (t: number) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2),
-  p2io: (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2),
-  p3o: (t: number) => 1 - Math.pow(1 - t, 4),
-  p2o: (t: number) => 1 - Math.pow(1 - t, 3),
-  p2i: (t: number) => t * t * t,
-};
-const pxPerMm = (v: View, dist: number) => v.vh / (2 * dist * TAN);
-
-// Horizontal extent of the open lid + case pair, in mm from the dial centre (lid open, face-on).
-const PAIR_LEFT = -54.8, PAIR_RIGHT = 20;
-const PAIR_MID = (PAIR_LEFT + PAIR_RIGHT) / 2;
-
-/** Centre the lid + case pair horizontally; returns sx for the dial centre. */
-function pairCentredX(v: View, dist: number) {
-  return 0.5 - (PAIR_MID * pxPerMm(v, dist)) / v.vw;
+/** Screen x for the dial that centres the open pair, lid and case, in the viewport. */
+function centrePair(view: View, dist: number) {
+  const pxPerMm = view.vh / viewHeight(dist);
+  return 0.5 - (((PAIR_LEFT + PAIR_RIGHT) / 2) * pxPerMm) / view.vw;
 }
 
-// ---------- S1 ----------
-export function hero(v: View): Pose {
-  const p = basePose();
-  p.dist = distFor(CASE_TOP_Y - CASE_BOTTOM_Y, v.phone ? 0.38 : 0.44);
-  p.sx = 0.5;
-  p.sy = v.phone ? 0.56 : 0.58;
-  p.yaw = -18 * D;
-  p.pitch = 6 * D;
-  p.sway = 1;
-  p.parallax = 1;
-  return p;
+/** Camera distance at which the case spans the share `frac` of the viewport's width. */
+const distForWidth = (view: View, frac: number) => distFor(CASE_MM, (frac * view.vw) / view.vh);
+
+/** As large as it may be: `high` of the viewport's height, but never more than `wide` of its width. */
+const fitCase = (view: View, high: number, wide: number) =>
+  Math.max(distFor(CASE_MM, high), distForWidth(view, wide));
+
+// ---------- S1 · Look within ----------
+
+export function heroPose(view: View): Pose {
+  const dist = distFor(PENDANT_TOP - PENDANT_BOTTOM, view.phone ? 0.38 : 0.44);
+  return {
+    ...basePose(),
+    dist: view.phone ? dist : Math.max(dist, distForWidth(view, 0.36)),
+    sy: isNarrow(view) ? 0.56 : 0.58,
+    yaw: -18 * DEG,
+    pitch: 6 * DEG,
+    sway: 1,
+    parallax: 1,
+  };
 }
 
-// ---------- S2 ----------
-export function s2End(v: View): Pose {
-  const p = basePose();
-  p.lid = 150;
-  p.follow = 1; // once the lid is open, the dot leans toward the visitor
-  if (v.phone) {
-    p.dist = distFor(40, (0.46 * v.vw) / v.vh);
-    p.sx = pairCentredX(v, p.dist);
-    p.sy = 0.5;
-  } else {
-    p.dist = distFor(40, 0.5);
-    p.sx = 0.6;
-    p.sy = 0.52;
+// ---------- S2 · Open ----------
+
+export function openEnd(view: View): Pose {
+  const pose = { ...basePose(), lid: LID_OPEN, follow: 1 };
+  if (isNarrow(view)) {
+    const dist = fitCase(view, 0.5, view.phone ? 0.46 : 0.42);
+    return { ...pose, dist, sx: centrePair(view, dist) };
   }
-  return p;
+  return { ...pose, dist: fitCase(view, 0.5, 0.34), sx: 0.6, sy: 0.52 };
 }
 
-export function s2(v: View, t: number, out: Pose) {
-  const a = hero(v), b = s2End(v);
-  const cam = ease.p2io(seg(t, 0.08, 0.92));
-  const pos = ease.p2io(seg(t, 0.08, 0.3));
-  lerpPose(a, b, cam, out);
-  out.sx = a.sx + (b.sx - a.sx) * pos;
-  out.sy = a.sy + (b.sy - a.sy) * pos;
-  out.lid = 150 * ease.p3o(seg(t, 0.3, 0.75));
-  out.sway = 1 - seg(t, 0.0, 0.3);
-  out.parallax = 1 - seg(t, 0.0, 0.3);
-  out.sweep = t >= 0.75 && t <= 0.92 ? seg(t, 0.75, 0.92) : -1;
-  return out;
+/** The camera closes in, then the lid swings open, then light sweeps across its engraving. */
+export function openPose(view: View, p: number, out: Pose) {
+  const from = heroPose(view);
+  const to = openEnd(view);
+  lerpPose(from, to, ease.cubicInOut(span(p, 0.08, 0.92)), out);
+  const slide = ease.cubicInOut(span(p, 0.08, 0.3));
+  out.sx = lerp(from.sx, to.sx, slide);
+  out.sy = lerp(from.sy, to.sy, slide);
+  out.lid = LID_OPEN * ease.quartOut(span(p, 0.3, 0.75));
+  out.sway = out.parallax = 1 - span(p, 0, 0.3);
+  out.sweep = p >= 0.75 && p <= 0.92 ? span(p, 0.75, 0.92) : -1;
 }
 
-// ---------- S3 + S4: one unbroken push from the S2 frame into the dot ----------
-// Combined push parameter q runs over S3 (8%..100% of 250vh) and S4 (0..40% of 200vh).
-const S3_PUSH = 0.92 * 250, S4_PUSH = 0.4 * 200, PUSH = S3_PUSH + S4_PUSH;
-const Q40 = (0.32 * 250) / PUSH; // S3 at 40%: the dial is 1.15 x the viewport diagonal
-const Q_S3 = S3_PUSH / PUSH; // end of S3
+// ---------- S3 · Empty, S4 · The dot: one unbroken push into the dot ----------
 
-/** Dot diameter in px at the end of S3: small enough for the sentence to sit under it. */
-export function s3DotPx(v: View) {
-  const diag = Math.hypot(v.vw, v.vh);
-  const macroDot = (4.2 / 35) * 1.15 * diag;
-  return Math.max(0.3 * Math.min(v.vw, v.vh), 1.1 * macroDot);
-}
-const distForDot = (v: View, px: number) => (4.2 * v.vh) / (2 * TAN * px);
+/** Scroll lengths, in viewport heights, over which each scene pushes. */
+const EMPTY_PUSH = 0.92 * 2.5;
+const DOT_PUSH = 0.4 * 2;
+const PUSH = EMPTY_PUSH + DOT_PUSH;
 
-/** Monotone cubic (Fritsch-Carlson) through knots, flat at the first knot. */
-function monotone(xs: number[], ys: number[], x: number) {
-  const n = xs.length;
-  const d: number[] = [], m: number[] = [];
-  for (let i = 0; i < n - 1; i++) d.push((ys[i + 1] - ys[i]) / (xs[i + 1] - xs[i]));
-  m.push(0);
-  for (let i = 1; i < n - 1; i++) m.push(d[i - 1] * d[i] <= 0 ? 0 : (2 * d[i - 1] * d[i]) / (d[i - 1] + d[i]));
-  m.push(d[n - 2]);
-  let i = 0;
-  while (i < n - 2 && x > xs[i + 1]) i++;
-  const h = xs[i + 1] - xs[i], t = clamp01((x - xs[i]) / h), t2 = t * t, t3 = t2 * t;
-  return (2 * t3 - 3 * t2 + 1) * ys[i] + (t3 - 2 * t2 + t) * h * m[i] + (-2 * t3 + 3 * t2) * ys[i + 1] + (t3 - t2) * h * m[i + 1];
+const diagonal = (view: View) => Math.hypot(view.vw, view.vh);
+
+/** Camera distance at which `mm` at the dial spans `px` on screen. */
+const distForPx = (view: View, mm: number, px: number) => distFor(mm, px / view.vh);
+
+/** The dot's diameter on screen at the end of S3: small enough for words to circle it. */
+function sealedDotSize(view: View) {
+  const dotShare = DOT_RADIUS / DIAL_RADIUS;
+  return Math.max(0.3 * Math.min(view.vw, view.vh), 1.27 * dotShare * diagonal(view));
 }
 
-export function pushDist(v: View, q: number) {
-  const diag = Math.hypot(v.vw, v.vh);
-  const a = Math.log(s2End(v).dist);
-  const macro = Math.log(distFor(35, (1.15 * diag) / v.vh));
-  const mid = Math.log(distForDot(v, s3DotPx(v)));
-  // The dot (4.2 wide) covers the whole viewport.
-  const red = Math.log(distForDot(v, diag / 0.85));
-  return Math.exp(monotone([0, Q40, Q_S3, 1], [a, macro, mid, red], clamp01(q)));
+/** Camera distance along the push, `q` from 0 (the open Compass) to 1 (nothing but red). */
+export function pushDist(view: View, q: number) {
+  const knots: [q: number, dist: number][] = [
+    [0, openEnd(view).dist],
+    // The dial has outgrown the screen: a field of brushed grey.
+    [(0.32 * 2.5) / PUSH, distForPx(view, 2 * DIAL_RADIUS, 1.15 * diagonal(view))],
+    [EMPTY_PUSH / PUSH, distForPx(view, 2 * DOT_RADIUS, sealedDotSize(view))],
+    // The dot covers the whole screen, corners included.
+    [1, distForPx(view, 2 * DOT_RADIUS, diagonal(view) / 0.85)],
+  ];
+  const logDist = monotoneCubic(
+    knots.map(([at]) => at),
+    knots.map(([, dist]) => Math.log(dist)),
+    clamp01(q),
+  );
+  return Math.exp(logDist);
 }
 
-export function s3(v: View, t: number, out: Pose) {
-  const b = s2End(v);
-  Object.assign(out, b);
-  const pos = ease.p1io(seg(t, 0.08, 0.2));
-  out.sx = b.sx + (0.5 - b.sx) * pos;
-  out.sy = b.sy + (0.5 - b.sy) * pos;
-  out.dist = pushDist(v, (seg(t, 0.08, 1) * S3_PUSH) / PUSH);
-  out.crystal = 1 - seg(t, 0.08, 0.26);
-  // The dot returns to the centre before the push into it begins.
-  out.follow = 1 - seg(t, 0, 0.08);
-  return out;
+export function emptyPose(view: View, p: number, out: Pose) {
+  const from = openEnd(view);
+  Object.assign(out, from);
+  const centring = ease.quadInOut(span(p, 0.08, 0.2));
+  out.sx = lerp(from.sx, 0.5, centring);
+  out.sy = lerp(from.sy, 0.5, centring);
+  out.dist = pushDist(view, (span(p, 0.08, 1) * EMPTY_PUSH) / PUSH);
+  out.crystal = 1 - span(p, 0.08, 0.26);
+  // The dot is back at the centre before the push toward it begins.
+  out.follow = 1 - span(p, 0, 0.08);
 }
 
-export function s4(v: View, t: number, out: Pose) {
-  s3(v, 1, out);
-  out.dist = pushDist(v, (S3_PUSH + seg(t, 0, 0.4) * S4_PUSH) / PUSH);
+export function dotPose(view: View, p: number, out: Pose) {
+  emptyPose(view, 1, out);
+  out.dist = pushDist(view, (EMPTY_PUSH + span(p, 0, 0.4) * DOT_PUSH) / PUSH);
   out.crystal = 0;
-  out.dotFlat = seg(t, 0.18, 0.37);
-  return out;
+  out.dotFlat = span(p, 0.18, 0.37);
 }
 
-// ---------- S6: side tracking shot along the chain ----------
-const v3 = new Vector3();
-function chainWorld(s: number) {
-  Chain.linePoint(s, v3);
-  // Pendant rolled +90 degrees: local (x, y) -> world (-y, x).
-  return { x: -v3.y, y: v3.x, z: v3.z };
+// ---------- S6 · Time ----------
+
+/** The size of large serif lines, --accent in tokens.css. */
+const accentSize = (vw: number) => clamp(0.023 * vw, 22, 40);
+
+/** The Compass at rest in S6, as a share of the width of a narrow screen. */
+const timeWidth = (view: View) => (view.phone ? 0.5 : 0.42);
+/** On phones, S6's copy and the fixed row below it take this much of the screen's height, in px. */
+const PHONE_COPY = 190;
+
+/**
+ * The band of the screen TIME may fill, in px. On wide screens it lies between the top row and
+ * a strip kept clear for the copy, so no small text ever crosses a letter. On phones it is in
+ * the middle, or higher where the Compass below it would otherwise cover the copy.
+ */
+export function timeBand(view: View) {
+  const margin = pageMargin(view.vw);
+  const gap = clamp(0.024 * view.vh, 12, 26);
+  const top = margin + topRowHeight(view) + gap;
+  if (view.phone) {
+    const centre = Math.min(view.vh / 2, view.vh - PHONE_COPY - timeWidth(view) * view.vw);
+    return { centre, height: 2 * (centre - top) };
+  }
+  const copy = Math.max(1.1 * accentSize(view.vw), 50);
+  const bottom = view.vh - (margin + BOTTOM_ROW_HEIGHT + gap + copy + gap);
+  return { centre: (top + bottom) / 2, height: bottom - top };
 }
 
-export function s6End(v: View): Pose {
-  const p = basePose();
-  p.roll = 90 * D;
-  p.layout = 1;
-  const caseFrac = v.phone ? Math.min(0.46, (0.62 * v.vw) / v.vh) : 0.46;
-  p.dist = distFor(40, caseFrac);
-  p.sx = v.phone ? 0.62 : 0.7;
-  p.sy = 0.5;
-  return p;
+export function timeEnd(view: View): Pose {
+  const pose = { ...basePose(), roll: 90 * DEG, layout: 1 };
+  const line = timeBand(view).centre / view.vh;
+  if (isNarrow(view)) {
+    // The Compass is as wide as two letters here. It comes to rest half its height lower, over
+    // the foot of them, so that TIME stays readable.
+    const dist = fitCase(view, 0.46, timeWidth(view));
+    return { ...pose, dist, sx: 0.62, sy: line + CASE_MM / 2 / viewHeight(dist) };
+  }
+  return { ...pose, dist: distFor(CASE_MM, 0.46), sx: 0.7, sy: line };
 }
 
-export function s6(v: View, t: number, out: Pose) {
-  const end = s6End(v);
+/** Tracks along the chain in close-up, then pulls back to find the Compass at its end. */
+export function timePose(view: View, p: number, out: Pose) {
+  const end = timeEnd(view);
   Object.assign(out, end);
-  const macro = distFor(2.15, 0.09); // one link is 9% of the viewport height
-  const s = 250 - 242 * seg(t, 0.2, 0.8);
-  const c = chainWorld(s);
-  const k = ease.p2o(seg(t, 0.8, 0.92));
-  out.tx = c.x * (1 - k);
-  out.ty = c.y * (1 - k);
-  out.tz = c.z * (1 - k);
-  out.sx = 0.5 + (end.sx - 0.5) * k;
-  out.sy = 0.5;
-  out.dist = Math.exp(Math.log(macro) + (Math.log(end.dist) - Math.log(macro)) * k);
-  return out;
+  // The pendant is rolled a quarter turn, so the chain's (x, y) is (-y, x) in the world.
+  const [x, y, z] = linePoint(250 - 242 * span(p, 0.2, 0.8));
+  const arrive = ease.cubicOut(span(p, 0.8, 0.92));
+  out.tx = lerp(-y, 0, arrive);
+  out.ty = lerp(x, 0, arrive);
+  out.tz = lerp(z, 0, arrive);
+  out.sx = lerp(0.5, end.sx, arrive);
+  out.sy = lerp(timeBand(view).centre / view.vh, end.sy, arrive);
+  const closeUp = distFor(2.15, 0.09); // one link is 9% of the viewport's height
+  out.dist = lerpLog(closeUp, end.dist, arrive);
 }
 
-// ---------- S7 ----------
-export function s7(v: View): Pose {
-  const p = basePose();
-  p.lid = 150;
-  p.follow = 1;
-  p.yaw = -12 * D;
-  p.sway = 1;
-  p.parallax = 1;
-  if (v.phone) {
-    p.dist = distFor(40, (0.42 * v.vw) / v.vh);
-    p.sx = pairCentredX(v, p.dist) - 0.02;
-    p.sy = 0.47; // clear of the three-line title above, and of the pills below
-  } else {
-    p.dist = distFor(40, 0.4);
-    p.sx = 0.58;
-    p.sy = 0.54;
+// ---------- S7 · Finishes ----------
+
+export function finishesEnd(view: View): Pose {
+  const pose = {
+    ...basePose(),
+    lid: LID_OPEN,
+    follow: 1,
+    yaw: -12 * DEG,
+    sway: 1,
+    parallax: 1,
+  };
+  if (isNarrow(view)) {
+    // Clear of the title above and the controls below, with room for the ruler.
+    const dist = fitCase(view, 0.39, view.phone ? 0.385 : 0.36);
+    return { ...pose, dist, sx: centrePair(view, dist) - (view.phone ? 0.075 : 0.05), sy: 0.47 };
   }
-  return p;
+  // Clear of the controls on either side.
+  return { ...pose, dist: fitCase(view, 0.39, 0.26), sx: 0.6, sy: 0.625 };
 }
 
-// ---------- S8 ----------
-export function s8(v: View): Pose {
-  const p = basePose();
-  p.lid = 150;
-  p.follow = 1;
-  p.sway = 1 / 2.2; // idle sway reduced to 1 degree
-  p.parallax = 0.4;
-  if (v.phone) {
-    p.dist = distFor(40, (0.4 * v.vw) / v.vh);
-    p.sx = pairCentredX(v, p.dist);
-    p.sy = 0.38;
-  } else {
-    p.dist = distFor(40, 0.34);
-    p.sx = 0.56;
-    p.sy = 0.4;
-  }
-  return p;
+/** The Compass turns upright out of S6, and its lid opens on the way. */
+export function finishesPose(view: View, p: number, out: Pose) {
+  lerpPose(timeEnd(view), finishesEnd(view), ease.cubicInOut(p), out);
+  out.lid = LID_OPEN * ease.quartOut(span(p, 0.25, 1));
+}
+
+// ---------- S8 · Reserve ----------
+
+export function reserveEnd(view: View): Pose {
+  const pose = { ...basePose(), lid: LID_OPEN, follow: 1, sway: 1 / 2.2, parallax: 0.4 };
+  const dist = view.phone ? distForWidth(view, 0.4) : fitCase(view, 0.34, 0.4);
+  const isShort = view.vh <= 700; // the title is closer there (s8-reserve.css)
+  return { ...pose, dist, sx: centrePair(view, dist), sy: view.phone || isShort ? 0.38 : 0.4 };
+}
+
+/** `above` is how far the section has scrolled past the top of the screen, in screens. */
+export function reservePose(view: View, p: number, above: number, out: Pose) {
+  lerpPose(finishesEnd(view), reserveEnd(view), ease.cubicInOut(p), out);
+  if (above <= 0) return;
+  // The Compass leaves with the page as the footer enters, and its lid swings shut while it
+  // is still in view.
+  out.sy -= above;
+  out.lid = LID_OPEN * (1 - ease.cubicInOut(span(above, 0.02, 0.32)));
 }

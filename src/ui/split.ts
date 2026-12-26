@@ -1,52 +1,50 @@
 /**
- * Small text splitter (words, then characters), run only after document.fonts.ready.
- * Each word becomes a mask with hidden overflow; characters rise inside it.
- * The pieces are aria-hidden. Headings keep their name through aria-label; other
- * elements get a visually hidden copy of their text, since aria-label is not allowed on them.
+ * Splits an element's text into characters that can rise from behind a mask, and returns them.
+ * Each word becomes a clipped box, so lines still break between words.
+ *
+ * The pieces are hidden from assistive technology. A heading keeps its name through
+ * `aria-label`; any other element gets a visually hidden copy of its text, because
+ * `aria-label` is not allowed there. Call it once the fonts are ready.
  */
 export function split(el: HTMLElement): HTMLElement[] {
-  if (el.dataset.split === '1') return Array.from(el.querySelectorAll<HTMLElement>('.ch'));
-  el.dataset.split = '1';
-  const label = (el.textContent ?? '').replace(/\s+/g, ' ').trim();
-  const hidden = el.closest('[aria-hidden="true"]') !== null;
+  const text = (el.textContent ?? '').replace(/\s+/g, ' ').trim();
+  const isDecorative = el.closest('[aria-hidden="true"]') !== null;
 
   const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
   const nodes: Text[] = [];
   while (walker.nextNode()) nodes.push(walker.currentNode as Text);
+  const characters = nodes.flatMap(splitNode);
 
-  for (const node of nodes) {
-    const text = node.data;
-    if (!text.trim()) continue;
-    const frag = document.createDocumentFragment();
-    for (const part of text.split(/(\s+)/)) {
-      if (!part) continue;
-      if (/^\s+$/.test(part)) {
-        frag.appendChild(document.createTextNode(' '));
-        continue;
-      }
-      const mask = document.createElement('span');
-      mask.className = 'mask';
-      mask.setAttribute('aria-hidden', 'true');
-      for (const c of part) {
-        const ch = document.createElement('span');
-        ch.className = 'ch';
-        ch.textContent = c;
-        mask.appendChild(ch);
-      }
-      frag.appendChild(mask);
-    }
-    node.replaceWith(frag);
-  }
-
-  if (!hidden && label) {
+  if (!isDecorative) {
     if (/^H[1-6]$/.test(el.tagName)) {
-      if (!el.hasAttribute('aria-label')) el.setAttribute('aria-label', label);
+      if (!el.hasAttribute('aria-label')) el.setAttribute('aria-label', text);
     } else {
-      const sr = document.createElement('span');
-      sr.className = 'vh';
-      sr.textContent = label;
-      el.prepend(sr);
+      const copy = document.createElement('span');
+      copy.className = 'vh';
+      copy.textContent = text;
+      el.prepend(copy);
     }
   }
-  return Array.from(el.querySelectorAll<HTMLElement>('.ch'));
+  return characters;
+}
+
+function splitNode(node: Text): HTMLElement[] {
+  if (!node.data.trim()) return [];
+  const characters: HTMLElement[] = [];
+  const pieces = node.data.split(/(\s+)/).map((part) => {
+    if (!part.trim()) return part ? ' ' : '';
+    const word = document.createElement('span');
+    word.className = 'mask';
+    word.setAttribute('aria-hidden', 'true');
+    for (const char of part) {
+      const el = document.createElement('span');
+      el.className = 'ch';
+      el.textContent = char;
+      word.append(el);
+      characters.push(el);
+    }
+    return word;
+  });
+  node.replaceWith(...pieces);
+  return characters;
 }

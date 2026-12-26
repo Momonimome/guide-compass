@@ -1,47 +1,79 @@
-// npm run posters — renders each scene's end frame from the live 3D model into public/posters/,
-// the S5 card images into public/posters/cards/ and the share image public/og.jpg.
-// Needs a running server: `npm run dev` (default http://localhost:5173) or pass a URL.
-// An optional second argument limits the run to ids containing that text, e.g. "card".
-import { chromium } from 'playwright';
-import fs from 'node:fs';
+// npm run posters — photographs the live 3D model for every product picture on the site: the
+// scene posters of the still layout, the cards in S5, and the image shown when the page is
+// shared. Run it after any change to the model, its materials or its light.
+//
+//   npm run posters -- s7        only the pictures whose name contains "s7"
+import { mkdir } from 'node:fs/promises';
+import sharp from 'sharp';
+import { launchChrome, watchErrors, withSite } from './lib/browser.mjs';
 
-const BASE = (process.argv[2] || 'http://localhost:5173/').replace(/\/?$/, '/');
-const ONLY = process.argv[3] || '';
-fs.mkdirSync('public/posters/cards', { recursive: true });
-
-const jobs = [
-  ...['s1', 's2', 's3', 's6', 's8'].map((id) => ({ id, w: 1440, h: 900, out: `public/posters/${id}.jpg` })),
-  ...['black', 'silver', 'gunmetal'].flatMap((f) =>
-    ['front', 'back'].map((side) => ({ id: `s7-${f}-${side}`, w: 1440, h: 900, out: `public/posters/s7-${f}-${side}.jpg` }))),
-  { id: 'og', w: 1200, h: 630, out: 'public/og.jpg' },
-  // Cards at twice their size at 1440 wide.
-  { id: 'card-dial', w: 600, h: 800, out: 'public/posters/cards/01-dial.jpg' },
-  { id: 'card-dot', w: 520, h: 680, out: 'public/posters/cards/02-dot.jpg' },
-  { id: 'card-crystal', w: 680, h: 880, out: 'public/posters/cards/03-crystal.jpg' },
-  { id: 'card-case', w: 600, h: 600, out: 'public/posters/cards/04-case.jpg' },
-  { id: 'card-crown', w: 520, h: 760, out: 'public/posters/cards/05-crown.jpg' },
-  { id: 'card-chain', w: 760, h: 600, out: 'public/posters/cards/06-chain.jpg' },
-  { id: 'card-engraving', w: 600, h: 800, out: 'public/posters/cards/07-engraving.jpg' },
-].filter((j) => !ONLY || j.id.includes(ONLY));
-
-const browser = await chromium.launch({
-  channel: 'chrome',
-  args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
+const scene = (id) => ({
+  id,
+  file: `posters/${id}`,
+  width: 1440,
+  height: 900,
+  widths: [720, 1440],
 });
+
+/** Cards are drawn at twice their size on a 1440 px screen, and offered at both sizes. */
+const card = (number, name, width, height) => ({
+  id: `card-${name}`,
+  file: `posters/cards/${number}-${name}`,
+  width: width * 2,
+  height: height * 2,
+  widths: [width, width * 2],
+});
+
+const finishes = ['black', 'silver', 'gunmetal'];
+const pictures = [
+  ...['s1', 's2', 's3', 's6', 's8'].map(scene),
+  ...finishes.flatMap((finish) => ['front', 'back'].map((side) => scene(`s7-${finish}-${side}`))),
+  card('01', 'dial', 300, 400),
+  card('02', 'dot', 260, 340),
+  card('03', 'crystal', 340, 440),
+  card('04', 'case', 300, 300),
+  card('05', 'crown', 260, 380),
+  card('06', 'chain', 380, 300),
+  card('07', 'engraving', 300, 400),
+  { id: 's2', file: 'og', width: 1200, height: 630, widths: [] },
+];
+
+const only = process.argv[2] ?? '';
+const queue = pictures.filter(({ id, file }) => id.includes(only) || file.includes(only));
 const errors = [];
-for (const j of jobs) {
-  const page = await browser.newPage({ viewport: { width: j.w, height: j.h }, deviceScaleFactor: 1, reducedMotion: 'no-preference' });
-  page.on('pageerror', (e) => errors.push(`${j.id}: ${e.message}`));
-  page.on('console', (m) => { if (m.type() === 'error') errors.push(`${j.id}: ${m.text()}`); });
-  await page.goto(`${BASE}?poster=${j.id}`);
-  await page.waitForFunction(() => window.__posterReady === true, null, { timeout: 180000 });
-  await page.waitForTimeout(300);
-  await page.screenshot({ path: j.out, type: 'jpeg', quality: j.id.startsWith('card') ? 84 : 80 });
+
+async function draw(browser, url, { id, file, width, height, widths }) {
+  const page = await browser.newPage({ viewport: { width, height } });
+  watchErrors(page, id, errors);
+  await page.goto(`${url}?poster=${id}`);
+  await page.waitForSelector('html[data-ready]', { state: 'attached' });
+  const picture = sharp(await page.screenshot({ type: 'png' }));
   await page.close();
-  console.log('wrote', j.out);
+
+  const path = `public/${file}`;
+  await Promise.all([
+    picture.clone().jpeg({ quality: 82, mozjpeg: true }).toFile(`${path}.jpg`),
+    ...widths.map((w) =>
+      picture.clone().resize(w).avif({ quality: 58, effort: 6 }).toFile(`${path}-${w}.avif`),
+    ),
+  ]);
+  console.log(`${path}.jpg`);
 }
-await browser.close();
+
+await mkdir('public/posters/cards', { recursive: true });
+await withSite(async (url) => {
+  const browser = await launchChrome();
+  try {
+    // Three at a time: enough to be quick without swamping the graphics card.
+    const worker = async () => {
+      for (let next = queue.shift(); next; next = queue.shift()) await draw(browser, url, next);
+    };
+    await Promise.all([worker(), worker(), worker()]);
+  } finally {
+    await browser.close();
+  }
+});
 if (errors.length) {
-  console.error(errors.join('\n'));
-  process.exit(1);
+  console.error(`Errors:\n${errors.join('\n')}`);
+  process.exitCode = 1;
 }

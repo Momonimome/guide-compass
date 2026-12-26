@@ -1,57 +1,297 @@
-/* S5 · The object (REF-C). Bone field, ink type, one row of mixed cards on a shared midline. */
-.s5 { --k: 0.8; background: var(--bone); color: var(--ink); align-items: center; text-align: center; --fg: var(--ink); --fg-inv: var(--bone); --fg-mute: var(--mute-on-bone); }
-.s5__title { display: flex; justify-content: center; white-space: pre; color: var(--ink); }
-.clump { display: inline-block; will-change: transform; }
-.s5__sentence { max-width: 17em; margin: 0 auto; color: var(--ink); }
-.s5__count { color: var(--ink); font-variant-numeric: tabular-nums; }
+/* S5 · The object. A bone field, ink type, and one row of mixed cards on a shared midline. */
+.s5 {
+  --k: 0.8;
+  background: var(--bone);
+  color: var(--ink);
+  align-items: center;
+  text-align: center;
+  --fg: var(--ink);
+  --fg-inv: var(--bone);
+  --fg-mute: var(--mute-on-bone);
+}
+.s5__title {
+  display: flex;
+  justify-content: center;
+  white-space: pre;
+  color: var(--ink);
+}
+.clump {
+  display: inline-block;
+  will-change: transform;
+}
+.s5__sentence {
+  max-width: 17em;
+  margin: 0 auto;
+  color: var(--ink);
+}
+.s5__count {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
 
 .row {
-  width: 100%; overflow-x: auto; overscroll-behavior-x: contain;
-  scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
   touch-action: pan-x pan-y;
 }
-.row::-webkit-scrollbar { display: none; }
+.row::-webkit-scrollbar {
+  display: none;
+}
+/* Without scripts a mouse cannot drag the row (ui/drag-row.ts). */
+@media (hover: hover) and (pointer: fine) {
+  .no-js .row {
+    scrollbar-width: thin;
+    scrollbar-color: var(--mute-on-bone) transparent;
+  }
+  .no-js .row::-webkit-scrollbar {
+    display: block;
+  }
+  .is-static .row {
+    cursor: grab;
+    user-select: none;
+  }
+}
 .row__track {
-  display: flex; align-items: center; gap: 20px; width: max-content;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  width: max-content;
   padding: 0 max(var(--m), calc(50vw - 150px));
 }
-.card { flex: none; position: relative; scroll-snap-align: center; text-align: left; color: var(--ink); }
-.card--img { display: flex; flex-direction: column; gap: 10px; width: calc(var(--w) * var(--k) * 1px); }
+/* Each card's size in px. --k scales the whole row. */
+.card--dial {
+  --w: 300;
+  --h: 400;
+}
+.card--forms {
+  --w: 240;
+  --h: 240;
+}
+.card--dot {
+  --w: 260;
+  --h: 340;
+}
+.card--crystal {
+  --w: 340;
+  --h: 440;
+}
+.card--case {
+  --w: 300;
+  --h: 300;
+}
+.card--sizes {
+  --w: 220;
+  --h: 260;
+}
+.card--crown {
+  --w: 260;
+  --h: 380;
+}
+.card--chain {
+  --w: 380;
+  --h: 300;
+}
+.card--engraving {
+  --w: 300;
+  --h: 400;
+}
+.card {
+  flex: none;
+  position: relative;
+  scroll-snap-align: center;
+  text-align: left;
+  color: var(--ink);
+}
+.card--img {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: calc(var(--w) * var(--k) * 1px);
+}
 .card__media {
-  width: 100%; height: calc(var(--h) * var(--k) * 1px); border-radius: 10px; overflow: hidden;
-  background: var(--ink); transform: translateZ(0);
+  width: 100%;
+  height: calc(var(--h) * var(--k) * 1px);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--ink);
+  transform: translateZ(0);
 }
-.card__media img { width: 100%; height: 100%; object-fit: cover; transform: scale(1); transition: transform 0.6s var(--ease-out); user-select: none; -webkit-user-drag: none; }
-.card--img:hover .card__media img { transform: scale(1.04); }
-.card figcaption { display: grid; gap: 4px; align-content: start; min-height: 5.2em; }
-.card figcaption .micro { color: var(--mute-on-bone); }
-.card__cap { font: 400 var(--body) / 1.35 var(--f-sans); max-width: 30ch; text-wrap: pretty; }
+.card__media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.6s var(--ease-out);
+  user-select: none;
+  -webkit-user-drag: none;
+}
+.card--img:hover .card__media img {
+  transform: scale(1.04);
+}
+.card figcaption {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  min-height: 5.2em;
+}
+.card figcaption .micro {
+  color: var(--mute-on-bone);
+}
+.card__cap {
+  font: 400 var(--body) / 1.35 var(--f-sans);
+  max-width: 30ch;
+  text-wrap: pretty;
+}
 .card--text {
-  width: calc(var(--w) * var(--k) * 1px); height: calc(var(--h) * var(--k) * 1px); border-radius: 10px;
-  padding: 18px; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start;
+  width: max(calc(var(--w) * var(--k) * 1px), 150px);
+  height: max(calc(var(--h) * var(--k) * 1px), 160px);
+  border-radius: 10px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-start;
 }
-.card--grey { background: var(--card-grey); }
-.card--outline { border: 1px solid var(--ink); }
-.card__title { font: 400 calc(44px * min(1, var(--k) + 0.15)) / 0.9 var(--f-display); text-transform: uppercase; }
-.card__body { font: 400 var(--body) / 1.35 var(--f-sans); }
-.card .pill { --fg: var(--ink); --fg-inv: var(--bone); color: var(--ink); }
+.card--forms {
+  background: var(--card-grey);
+}
+.card--sizes {
+  border: 1px solid var(--ink);
+}
+.card__title {
+  font: 400 calc(44px * min(1, var(--k) + 0.15)) / 0.9 var(--f-display);
+  text-transform: uppercase;
+}
+.card__body {
+  font: 400 var(--body) / 1.35 var(--f-sans);
+}
+.card .pill {
+  --fg: var(--ink);
+  --fg-inv: var(--bone);
+  color: var(--ink);
+}
 
-.is-motion .s5 { height: 100vh; min-height: 0; padding: 0; display: block; z-index: 20; }
-.is-motion .s5__title { position: absolute; left: 0; right: 0; top: 16vh; transform: translateY(-50%); }
-.is-motion .s5__sentence { position: absolute; left: 50%; top: 30vh; transform: translate(-50%, -50%); width: min(17em, calc(100% - 2 * var(--m))); }
-.is-motion .row { position: absolute; left: 0; right: 0; top: 62vh; transform: translateY(-50%); overflow: visible; scroll-snap-type: none; }
-.is-motion .row__track { padding: 0; will-change: transform; }
-.is-motion .s5__count { position: absolute; left: 0; right: 0; bottom: calc(var(--m) + 52px); text-align: center; }
+/* S5 slides up beneath S4, whose red shrinks away to uncover it, and S6 slides over S5 in the
+   same way. The bone field reaches a screen further both up and down, so no edge ever shows. */
+.is-motion .s5 {
+  height: 100vh;
+  min-height: 0;
+  margin-top: -100vh;
+  padding: 0;
+  display: block;
+  z-index: 4;
+}
+.is-motion .s5::before,
+.is-motion .s5::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 100vh;
+  background: var(--bone);
+}
+.is-motion .s5::before {
+  bottom: 100%;
+}
+.is-motion .s5::after {
+  top: 100%;
+}
+/* While the 3D canvas shows, the field is gone. Opacity keeps its link within reach of Tab. */
+.is-motion[data-theme="dark"] .s5,
+.is-motion[data-theme="grey"] .s5 {
+  opacity: 0;
+  pointer-events: none;
+}
+/* ScrollTrigger wraps a pinned scene in a spacer with the scene's z-index. Those of S4 and S6
+   lie over S5, and must let a press or a swipe through to the cards. */
+.is-motion .pin-spacer {
+  pointer-events: none;
+}
+.is-motion :where(.pin-spacer > .scene) {
+  pointer-events: auto;
+}
+.is-motion .s5__title {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 16vh;
+  transform: translateY(-50%);
+}
+.is-motion .s5__sentence {
+  position: absolute;
+  left: 50%;
+  top: 30vh;
+  transform: translate(-50%, -50%);
+  width: min(17em, calc(100% - 2 * var(--m)));
+}
+.is-motion .row {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 62vh;
+  transform: translateY(-50%);
+  overflow: visible;
+  scroll-snap-type: none;
+}
+.is-motion .row__track {
+  position: relative;
+  padding: 0;
+  will-change: transform;
+}
+.is-motion .s5__count {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--m) + 52px);
+  text-align: center;
+}
+/* Short windows: the captions need the counter's place. */
+@media (max-height: 700px) {
+  .is-motion .s5__count {
+    display: none;
+  }
+}
+/* A sideways drag moves the cards (ui/drag-scroll.ts); the browser keeps the vertical one. */
+@media (min-width: 640px) {
+  .is-motion .row {
+    touch-action: pan-y;
+    user-select: none;
+  }
+}
 
-/* Phone: native horizontal scroller with centre snap, not pinned. */
+/* Phones: a native horizontal scroller with centre snap. */
 @media (max-width: 639px) {
-  .is-motion .s5 { --k: 1; }
-  .is-motion .row { overflow-x: auto; scroll-snap-type: x mandatory; }
-  .is-motion .row__track { padding: 0 14vw; }
-  .is-motion .card--img, .is-motion .card--text { max-width: 72vw; }
-  .is-motion .card__media { height: auto; aspect-ratio: var(--w) / var(--h); }
-  .is-motion .card--text { height: auto; aspect-ratio: var(--w) / var(--h); }
-  .is-motion .s5__title { top: 14vh; }
-  .is-motion .s5__sentence { top: 26vh; }
-  .is-motion .row { top: 60vh; }
+  .is-motion .s5 {
+    --k: 1;
+  }
+  .is-motion .row {
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+  }
+  .is-motion .row__track {
+    padding: 0 14vw;
+  }
+  .is-motion .card--img,
+  .is-motion .card--text {
+    max-width: min(72vw, 30vh); /* the tallest fits between the sentence and the counter */
+  }
+  .is-motion .card__media {
+    height: auto;
+    aspect-ratio: var(--w) / var(--h);
+  }
+  .is-motion .card--text {
+    height: auto;
+    aspect-ratio: var(--w) / var(--h);
+  }
+  .is-motion .s5__title {
+    top: 14vh;
+  }
+  .is-motion .s5__sentence {
+    top: 26vh;
+  }
+  .is-motion .row {
+    top: 60vh;
+  }
 }

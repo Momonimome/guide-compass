@@ -1,125 +1,171 @@
 import gsap from 'gsap';
-import { lerpK } from './ease';
+import { find } from '../lib/dom';
+import { follow } from '../lib/frame';
+import { lerp } from '../lib/math';
+
+interface Point {
+  x: number;
+  y: number;
+}
+
+/** Diameters in px. */
+const DOT = 14;
+const DOT_IN_RING = 6;
+/** The ring grows by this much to hold the word DRAG. */
+const CARD_RING = 1.4;
+
+const CONTROLS = 'a, button:not(:disabled), input:not(:disabled), label, [role="button"]';
 
 /**
- * The visitor is the red dot. A solid 14px circle that follows the pointer with a lerp
- * of 0.18. Over a link or button it shrinks to 6px inside a 44px ring. Press: 0.8.
- * It is also the preloader's dot, and the S4 red collapses into it.
+ * The visitor is the red dot. It follows the pointer, shrinks inside a ring over anything that
+ * can be clicked, and offers DRAG over the cards in S5. It is also the preloader's dot, and
+ * what the red of S4 shrinks into.
  */
 export class Cursor {
-  readonly el: HTMLElement;
-  readonly dot: HTMLElement;
-  readonly ring: HTMLElement;
-  readonly label: HTMLElement;
-  /** Fine pointer with hover: the custom cursor runs. */
+  /** A mouse or trackpad. On touch the dot only appears in the preloader. */
   readonly fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
-
-  pointer = { x: window.innerWidth / 2, y: window.innerHeight / 2, seen: false };
-  pos = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
-  /** When set, the dot is pulled to this point (S8). strength 0..1. */
-  pull: { x: number; y: number; k: number } | null = null;
-  /** When set (px), the dot is drawn at exactly this diameter (S8 lock). */
-  size: number | null = null;
+  /** Where the pointer is. */
+  readonly pointer: Point = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+  /** Where the dot is, a little behind. */
+  readonly position: Point = { ...this.pointer };
+  /** True once the dot has left the preloader and follows the pointer. */
   free = false;
-  private scale = { v: 0 };
-  private hover = false;
-  private press = false;
-  private inside = true;
-  private drag = false;
-  private ringK = 0;
-  private dotK = 1;
-  /** The page scrolled under a still pointer: what is under it may have changed. */
+
+  private readonly dot: HTMLElement;
+  private readonly ring: HTMLElement;
+
+  private pull: (Point & { strength: number; size: number | null }) | null = null;
+  private over: 'nothing' | 'control' | 'card' = 'nothing';
+  private pressed = false;
+  private inWindow = true;
+  /** The page has scrolled under a still pointer, so what lies beneath may have changed. */
   private stale = false;
 
-  constructor(root: HTMLElement) {
-    this.el = root;
-    this.dot = root.querySelector('.cursor__dot')!;
-    this.ring = root.querySelector('.cursor__ring')!;
-    this.label = root.querySelector('.cursor__label')!;
-    this.place(this.pos.x, this.pos.y);
+  /** Animated values, all as scales. */
+  private readonly shown = { scale: 0 };
+  private ringScale = 0;
+  private dotScale = 1;
 
-    window.addEventListener('pointermove', (e) => {
-      if (e.pointerType !== 'mouse' && e.pointerType !== 'pen') return;
-      this.pointer.x = e.clientX;
-      this.pointer.y = e.clientY;
-      this.pointer.seen = true;
-      this.inside = true;
-      this.hit(e.target as Element | null);
-    }, { passive: true });
-    window.addEventListener('scroll', () => { this.stale = true; }, { passive: true });
-    window.addEventListener('pointerdown', () => { this.press = true; }, { passive: true });
-    window.addEventListener('pointerup', () => { this.press = false; }, { passive: true });
-    document.documentElement.addEventListener('pointerleave', () => { this.inside = false; });
-    document.documentElement.addEventListener('pointerenter', () => { this.inside = true; });
-    window.addEventListener('blur', () => { this.inside = false; });
+  constructor(private readonly el: HTMLElement) {
+    this.dot = find('.cursor__dot', el);
+    this.ring = find('.cursor__ring', el);
+    this.listen();
+    this.frame();
   }
 
-  /** Ring over controls (not disabled ones), DRAG over the S5 cards. */
-  private hit(t: Element | null) {
-    this.hover = !!t?.closest?.('a, button:not(:disabled), input:not(:disabled), label, [role="button"]');
-    this.drag = !this.hover && !!t?.closest?.('.card');
+  /** Follows the pointer from now on, in place of the system cursor. */
+  start() {
+    this.free = true;
+    document.documentElement.classList.add('has-cursor');
   }
 
-  private place(x: number, y: number) {
-    this.el.style.transform = `translate3d(${x}px, ${y}px, 0)`;
-  }
-
-  /** S0: the dot scales in at the centre with a slight overshoot. */
+  /** The dot scales in, with a slight overshoot. */
   appear() {
-    gsap.to(this.scale, { v: 1, duration: 0.4, ease: 'back.out(2.2)' });
+    gsap.to(this.shown, { scale: 1, duration: 0.4, ease: 'back.out(2.2)' });
   }
 
-  /** S0 end: travel to the pointer and become the cursor; on touch, shrink to nothing. */
-  handoff(): Promise<void> {
-    return new Promise((done) => {
-      if (!this.fine) {
-        gsap.to(this.scale, { v: 0, duration: 0.5, ease: 'power2.in', onComplete: () => done() });
-        return;
-      }
-      const from = { ...this.pos };
-      const k = { t: 0 };
-      gsap.to(k, {
-        t: 1, duration: 0.6, ease: 'expo.inOut',
-        onUpdate: () => {
-          this.pos.x = from.x + (this.pointer.x - from.x) * k.t;
-          this.pos.y = from.y + (this.pointer.y - from.y) * k.t;
-        },
-        onComplete: () => {
-          this.free = true;
-          document.documentElement.classList.add('has-cursor');
-          done();
-        },
-      });
+  /** The preloader's dot travels to the pointer and becomes the cursor. On touch it goes. */
+  async handOver() {
+    if (!this.fine) {
+      await gsap.to(this.shown, { scale: 0, duration: 0.5, ease: 'power2.in' });
+      return;
+    }
+    const from = { ...this.position };
+    const travel = { t: 0 };
+    await gsap.to(travel, {
+      t: 1,
+      duration: 0.6,
+      ease: 'expo.inOut',
+      onUpdate: () => {
+        this.position.x = lerp(from.x, this.pointer.x, travel.t);
+        this.position.y = lerp(from.y, this.pointer.y, travel.t);
+      },
     });
+    this.start();
   }
 
-  /** Per frame. */
-  frame() {
-    if (this.stale && this.free && this.pointer.seen) {
-      this.stale = false;
-      this.hit(document.elementFromPoint(this.pointer.x, this.pointer.y));
-    }
-    if (this.free) {
-      let tx = this.pointer.x, ty = this.pointer.y;
-      if (this.pull) {
-        tx += (this.pull.x - tx) * this.pull.k;
-        ty += (this.pull.y - ty) * this.pull.k;
-      }
-      const f = lerpK(0.18);
-      this.pos.x += (tx - this.pos.x) * f;
-      this.pos.y += (ty - this.pos.y) * f;
-    }
-    this.place(this.pos.x, this.pos.y);
+  /** Draws the dot toward a point: `strength` 1 holds it there. `size` also sets its diameter. */
+  pullTo({ x, y }: Point, strength: number, size: number | null = null) {
+    this.pull = { x, y, strength, size };
+  }
 
-    const interactive = this.free && (this.hover || this.drag) && this.size === null;
-    this.ringK += ((interactive ? 1 : 0) - this.ringK) * lerpK(0.2);
-    const targetDot = this.size !== null ? this.size / 14 : interactive && this.hover ? 6 / 14 : 1;
-    this.dotK += (targetDot - this.dotK) * lerpK(this.size !== null ? 0.3 : 0.2);
-    const press = this.press && this.free ? 0.8 : 1;
-    const vis = this.free ? (this.inside ? 1 : 0) : 1;
-    this.dot.style.transform = `scale(${(this.scale.v * this.dotK * press * vis).toFixed(4)})`;
-    this.ring.style.transform = `scale(${(this.ringK * press * vis).toFixed(4)})`;
-    this.ring.style.opacity = String(this.ringK * vis);
-    this.label.style.opacity = this.drag && !this.hover ? String(this.ringK) : '0';
+  release() {
+    this.pull = null;
+  }
+
+  /** Moves and draws the dot. Call once per frame. */
+  frame() {
+    if (this.free) {
+      if (this.stale) {
+        this.stale = false;
+        this.look(document.elementFromPoint(this.pointer.x, this.pointer.y));
+      }
+      const { pull, pointer, position } = this;
+      const goalX = pull ? lerp(pointer.x, pull.x, pull.strength) : pointer.x;
+      const goalY = pull ? lerp(pointer.y, pull.y, pull.strength) : pointer.y;
+      position.x += (goalX - position.x) * follow(0.18);
+      position.y += (goalY - position.y) * follow(0.18);
+    }
+    this.draw();
+  }
+
+  private draw() {
+    const { position, over, free } = this;
+    const size = this.pull?.size ?? null;
+    const ringed = free && over !== 'nothing' && size === null;
+    const ringGoal = ringed ? (over === 'card' ? CARD_RING : 1) : 0;
+    this.ringScale += (ringGoal - this.ringScale) * follow(0.2);
+
+    const diameter = size ?? (ringed ? DOT_IN_RING : DOT);
+    this.dotScale += (diameter / DOT - this.dotScale) * follow(size === null ? 0.2 : 0.3);
+
+    const visible = !free || this.inWindow ? 1 : 0;
+    const scale = visible * (this.pressed && free ? 0.8 : 1);
+    this.el.style.transform = `translate3d(${position.x}px, ${position.y}px, 0)`;
+    this.dot.style.transform = `scale(${(this.shown.scale * this.dotScale * scale).toFixed(4)})`;
+    this.ring.style.transform = `scale(${(this.ringScale * scale).toFixed(4)})`;
+    this.ring.style.opacity = (Math.min(1, this.ringScale) * visible).toFixed(3);
+    this.ring.classList.toggle('is-drag', over === 'card');
+  }
+
+  private look(target: Element | null) {
+    if (target?.closest(CONTROLS)) this.over = 'control';
+    else if (target?.closest('.card')) this.over = 'card';
+    else this.over = 'nothing';
+  }
+
+  private listen() {
+    const passive = { passive: true };
+    const root = document.documentElement;
+    const setInWindow = (inWindow: boolean) => () => {
+      this.inWindow = inWindow;
+    };
+    const setPressed = (pressed: boolean) => () => {
+      this.pressed = pressed;
+    };
+    window.addEventListener(
+      'pointermove',
+      (event) => {
+        if (event.pointerType === 'touch') return;
+        this.pointer.x = event.clientX;
+        this.pointer.y = event.clientY;
+        this.inWindow = true;
+        this.look(event.target as Element | null);
+      },
+      passive,
+    );
+    window.addEventListener(
+      'scroll',
+      () => {
+        this.stale = true;
+      },
+      passive,
+    );
+    window.addEventListener('pointerdown', setPressed(true), passive);
+    window.addEventListener('pointerup', setPressed(false), passive);
+    window.addEventListener('pointercancel', setPressed(false), passive);
+    window.addEventListener('blur', setInWindow(false));
+    root.addEventListener('pointerleave', setInWindow(false));
+    root.addEventListener('pointerenter', setInWindow(true));
   }
 }

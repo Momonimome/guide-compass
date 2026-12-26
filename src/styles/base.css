@@ -1,4 +1,8 @@
-*, *::before, *::after { box-sizing: border-box; }
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
 
 html {
   background: var(--black);
@@ -8,8 +12,14 @@ html {
   scrollbar-width: thin;
   scrollbar-color: rgba(236, 232, 223, 0.4) transparent;
 }
-html.lenis, html.lenis body { height: auto; }
-.lenis.lenis-stopped { overflow: clip; }
+html.is-loading {
+  overflow: hidden;
+}
+html.has-cursor,
+html.has-cursor * {
+  /* biome-ignore lint/complexity/noImportantStyles: a link's own cursor would show beside the dot. */
+  cursor: none !important;
+}
 
 body {
   margin: 0;
@@ -23,60 +33,173 @@ body {
   -moz-osx-font-smoothing: grayscale;
   overflow-x: clip;
 }
-
-::selection { background: var(--bone); color: var(--black); }
-::-webkit-scrollbar { width: 6px; height: 6px; }
-::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: rgba(236, 232, 223, 0.4); border-radius: 6px; }
-@media (hover: none) {
-  html { scrollbar-width: none; }
-  ::-webkit-scrollbar { display: none; }
+html.lenis,
+html.lenis body {
+  height: auto;
 }
 
-h1, h2, h3, p, ul, figure { margin: 0; }
-ul { padding: 0; list-style: none; }
-img, svg, canvas { display: block; }
-a { color: inherit; text-decoration: none; }
-button, input { font: inherit; color: inherit; }
-button { cursor: pointer; }
-a, button { -webkit-tap-highlight-color: transparent; }
-em { font-style: italic; }
+::selection {
+  background: var(--bone);
+  color: var(--black);
+}
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(236, 232, 223, 0.4);
+  border-radius: 6px;
+}
+@media (hover: none) {
+  html {
+    scrollbar-width: none;
+  }
+  ::-webkit-scrollbar {
+    display: none;
+  }
+}
 
-:focus { outline: none; }
-:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+h1,
+h2,
+h3,
+p,
+ul,
+figure {
+  margin: 0;
+}
+ul {
+  padding: 0;
+  list-style: none;
+}
+img,
+svg,
+canvas {
+  display: block;
+}
+picture {
+  display: contents;
+}
+[hidden] {
+  /* biome-ignore lint/complexity/noImportantStyles: `hidden` must win over any layout's display. */
+  display: none !important;
+}
+a {
+  color: inherit;
+  text-decoration: none;
+}
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+}
+a,
+button {
+  -webkit-tap-highlight-color: transparent;
+}
+em {
+  font-style: italic;
+}
+
+:focus {
+  outline: none;
+}
+:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
 
 /* Type roles */
-.display-xl { font: 400 var(--xl) / 0.82 var(--f-display); text-transform: uppercase; letter-spacing: -0.01em; }
-.display-l { font: 400 var(--l) / 0.86 var(--f-display); text-transform: uppercase; }
-.accent { font: 400 var(--accent) / 1.1 var(--f-serif); text-wrap: balance; }
-.accent em { font-style: italic; }
-.body { font: 400 var(--body) / 1.45 var(--f-sans); max-width: 46ch; text-wrap: pretty; }
-.micro { font: 500 var(--micro) / 1.25 var(--f-sans); letter-spacing: 0.06em; text-transform: uppercase; }
-.mute { color: var(--fg-mute); }
+.display-xl {
+  font: 400 var(--xl) / 0.91 var(--f-display);
+  text-transform: uppercase;
+  letter-spacing: -0.01em;
+}
+.display-l {
+  font: 400 var(--l) / 0.94 var(--f-display);
+  text-transform: uppercase;
+}
+.accent {
+  font: 400 var(--accent) / 1.1 var(--f-serif);
+  text-wrap: balance;
+}
+.accent em {
+  font-style: italic;
+}
+.body {
+  font: 400 var(--body) / 1.45 var(--f-sans);
+  max-width: 46ch;
+  text-wrap: pretty;
+}
+.micro {
+  font: 500 var(--micro) / 1.25 var(--f-sans);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.mute {
+  color: var(--fg-mute);
+}
 
+/* Visually hidden: read by screen readers, not drawn. */
 .vh {
-  position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px;
-  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  /* biome-ignore lint/complexity/noImportantStyles: hidden text must never take part in a layout. */
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 .skip {
-  position: fixed; left: var(--m); top: 0; z-index: 110;
-  padding: 10px 14px; border-radius: 999px; background: var(--bone); color: var(--black);
-  font: 500 12px/1 var(--f-sans); letter-spacing: 0.06em; text-transform: uppercase;
+  position: fixed;
+  left: var(--m);
+  top: 0;
+  z-index: 110;
+  padding: 10px 14px;
+  border-radius: 999px;
+  background: var(--bone);
+  color: var(--black);
+  font: 500 12px / 1 var(--f-sans);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   transform: translateY(-110%);
 }
-.skip:focus-visible { transform: translateY(var(--m)); outline-color: var(--bone); }
+.skip:focus-visible {
+  transform: translateY(var(--m));
+  outline-color: var(--bone);
+}
 
-.ar { width: 0.95em; height: 0.95em; display: inline-block; vertical-align: -0.12em; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: square; }
+/* Line icons. */
+.ar {
+  width: 0.95em;
+  height: 0.95em;
+  display: inline-block;
+  vertical-align: -0.12em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: square;
+}
 
-/* Grain: static SVG noise, never animated. */
+/* A still film grain over everything. */
 .grain {
-  position: fixed; inset: 0; z-index: 90; pointer-events: none; opacity: 0.06;
-  background-image: url('/grain.png'); /* scripts/make-grain.mjs */
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  pointer-events: none;
+  opacity: 0.06;
+  background-image: url("/grain.png");
   background-size: 128px 128px;
 }
-.q-low .grain { display: none; }
-
-.logo-svg { width: 100%; height: auto; fill: currentColor; color: inherit; }
-.logo-svg path { fill: currentColor; }
-.logo-word { font: 400 1em/0.8 var(--f-display); display: block; }
+.q-low .grain {
+  display: none;
+}

@@ -1,33 +1,106 @@
-/* S1 · Hero. REF-A composition in REF-B's palette. */
-.s1 { justify-content: center; }
-.hero__title { display: flex; flex-direction: column; font: 400 var(--xl) / 0.82 var(--f-display); text-transform: uppercase; letter-spacing: -0.01em; color: var(--bone); }
-.hero__line { display: block; white-space: nowrap; }
-.hero__line--outline { display: none; }
-.hero__tag { color: var(--bone); }
+/* S1 · Look within. The Compass hangs in front of LOOK WITHIN, and behind a second, outlined WITH. */
+.s1 {
+  justify-content: center;
+}
+.hero__title {
+  display: flex;
+  flex-direction: column;
+  font: 400 var(--xl) / 0.91 var(--f-display);
+  text-transform: uppercase;
+  letter-spacing: -0.01em;
+  color: var(--bone);
+}
+.hero__line {
+  display: block;
+  white-space: nowrap;
+}
+.hero__line--outline {
+  display: none;
+}
+.hero__tag {
+  color: var(--bone);
+}
 
-.is-motion .s1 { height: 100vh; min-height: 0; padding: 0; display: block; }
-.is-motion .hero__title { display: block; }
+.is-motion .s1 {
+  height: 100vh;
+  min-height: 0;
+  padding: 0;
+  display: block;
+}
+.is-motion .hero__title {
+  display: block;
+}
 .is-motion .hero__line {
-  position: absolute; top: 0; left: 0;
-  font: 400 var(--xl) / 0.82 var(--f-display); letter-spacing: -0.01em; text-transform: uppercase; color: var(--bone);
+  position: absolute;
+  top: 0;
+  left: 0;
+  font: 400 var(--xl) / 0.91 var(--f-display);
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+  color: var(--bone);
+  text-rendering: geometricPrecision; /* unhinted, so the outlined WITH lines up with the solid one */
   will-change: transform;
 }
-.is-motion .hero__line--look { left: calc(var(--m) + 3 * var(--step)); top: 14vh; }
-.is-motion .hero__line--with { left: calc(var(--m) + 2 * var(--step)); top: calc(14vh + 0.82 * var(--xl)); }
-.is-motion .hero__line--in { left: calc(var(--m) + 5 * var(--step)); top: calc(14vh + 1.64 * var(--xl)); }
-.is-motion .hero__line--outline {
-  display: block; z-index: 30; margin: 0;
-  color: transparent; -webkit-text-stroke: 1.5px var(--bone); pointer-events: none;
+.is-motion .hero__line--look {
+  left: calc(var(--m) + 3 * var(--step));
+  top: 14vh;
 }
-.is-motion .hero__tag { position: absolute; z-index: 30; left: 78%; top: 42vh; transform: translateY(-50%); }
+.is-motion .hero__line--with {
+  left: calc(var(--m) + 2 * var(--step));
+  top: calc(14vh + 0.91 * var(--xl));
+}
+.is-motion .hero__line--in {
+  left: calc(var(--m) + 5 * var(--step));
+  top: calc(14vh + 1.82 * var(--xl));
+}
+.is-motion .hero__line--outline {
+  display: block;
+  z-index: 30;
+  margin: 0;
+  color: transparent;
+  -webkit-text-stroke: 1.5px var(--bone);
+  pointer-events: none;
+}
+.is-motion .hero__tag {
+  position: absolute;
+  z-index: 30;
+  left: 78%;
+  top: 42vh;
+  transform: translateY(-50%);
+}
 
-/* Line masks for the character rise (built by ui/split.ts). Padding keeps Anton's caps unclipped. */
-.mask { display: inline-block; overflow: hidden; vertical-align: top; padding: 0.06em 0.04em 0.02em; margin: -0.06em -0.04em -0.02em; }
-.ch { display: inline-block; will-change: transform; }
+/* Text split by ui/split.ts: each character rises inside a mask. The padding keeps Anton's
+   capitals, which are taller than the line, from being clipped. */
+.mask {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+  padding: 0.06em 0.04em 0.02em;
+  margin: -0.06em -0.04em -0.02em;
+}
+.ch {
+  display: inline-block;
+  will-change: transform;
+}
 
 @media (max-width: 639px) {
-  .is-motion .hero__line--look { left: var(--m); top: 16vh; }
-  .is-motion .hero__line--with { left: auto; right: var(--m); top: calc(16vh + 0.82 * var(--xl)); }
-  .is-motion .hero__line--in { left: var(--m); top: calc(16vh + 1.64 * var(--xl)); }
-  .is-motion .hero__tag { left: 50%; top: 82vh; transform: translate(-50%, -50%); text-align: center; }
+  .is-motion .hero__line--look {
+    left: var(--m);
+    top: 16vh;
+  }
+  .is-motion .hero__line--with {
+    left: auto;
+    right: var(--m);
+    top: calc(16vh + 0.91 * var(--xl));
+  }
+  .is-motion .hero__line--in {
+    left: var(--m);
+    top: calc(16vh + 1.82 * var(--xl));
+  }
+  .is-motion .hero__tag {
+    left: 50%;
+    top: 82vh;
+    transform: translate(-50%, -50%);
+    text-align: center;
+  }
 }

@@ -1,69 +1,83 @@
-import { lerpK } from './ease';
+import { findAll } from '../lib/dom';
+import { follow } from '../lib/frame';
+import { clamp } from '../lib/math';
+
+/** The magnet: how near the pointer must be to a pill, and how far the pill will lean, in px. */
+const REACH = 60;
+const LEAN = 8;
+
+interface Pill {
+  el: HTMLElement;
+  x: number;
+  y: number;
+}
 
 /**
- * Pill buttons: the fill grows from the point where the pointer entered (0.45s, CSS),
- * and pills pull toward the pointer within 60px, by at most 8px.
+ * Pill buttons. The hover fill grows from the point where the pointer came in, and with
+ * `magnetic` each pill leans toward a nearby pointer. Returns the magnet's per-frame step.
  */
-export function initPills(magnetic: boolean) {
-  const pills = Array.from(document.querySelectorAll<HTMLElement>('.pill'));
-  for (const p of pills) {
-    const at = (e: PointerEvent) => {
-      const r = p.getBoundingClientRect();
-      p.style.setProperty('--fx', `${e.clientX - r.left}px`);
-      p.style.setProperty('--fy', `${e.clientY - r.top}px`);
-    };
-    p.addEventListener('pointerenter', (e) => {
-      if (e.pointerType !== 'mouse') return;
-      at(e);
-      p.classList.add('is-hot');
-    });
-    p.addEventListener('pointerleave', (e) => {
-      at(e);
-      p.classList.remove('is-hot');
-    });
-  }
+export function initPills(magnetic: boolean): () => void {
+  const pills = findAll('.pill').map((el): Pill => ({ el, x: 0, y: 0 }));
+  for (const { el } of pills) fillFromPointer(el);
   if (!magnetic) return () => {};
 
-  let px = -9999, py = -9999;
-  window.addEventListener('pointermove', (e) => {
-    if (e.pointerType !== 'mouse') return;
-    px = e.clientX;
-    py = e.clientY;
-  }, { passive: true });
+  let pointer: { x: number; y: number } | null = null;
+  window.addEventListener(
+    'pointermove',
+    (event) => {
+      if (event.pointerType === 'mouse') pointer = { x: event.clientX, y: event.clientY };
+    },
+    { passive: true },
+  );
 
-  const state = new Map<HTMLElement, { x: number; y: number }>();
-  /** Per frame. */
   return () => {
-    if (px === -9999) return; // no mouse yet
-    // All reads first, then all writes: one layout pass per frame, not one per pill.
-    const rects = pills.map((p) => p.getBoundingClientRect());
-    const f = lerpK(0.2);
-    pills.forEach((p, i) => {
-      const s = state.get(p) ?? { x: 0, y: 0 };
-      const r = rects[i];
-      let tx = 0, ty = 0;
-      if (r.width && r.bottom > 0 && r.top < window.innerHeight) {
-        const cx = r.left - s.x + r.width / 2, cy = r.top - s.y + r.height / 2;
-        const nx = Math.max(r.left - s.x, Math.min(px, r.right - s.x));
-        const ny = Math.max(r.top - s.y, Math.min(py, r.bottom - s.y));
-        const d = Math.hypot(px - nx, py - ny);
-        if (d < 60) {
-          const k = 1 - d / 60;
-          const dx = px - cx, dy = py - cy;
-          const len = Math.hypot(dx, dy) || 1;
-          const m = Math.min(8, len * 0.25) * k;
-          tx = (dx / len) * m;
-          ty = (dy / len) * m;
-        }
-      }
-      s.x += (tx - s.x) * f;
-      s.y += (ty - s.y) * f;
-      if (Math.abs(s.x) < 0.01 && Math.abs(s.y) < 0.01 && tx === 0 && ty === 0) {
-        if (state.has(p)) { p.style.translate = ''; state.delete(p); }
-        return;
-      }
-      state.set(p, s);
-      p.style.translate = `${s.x.toFixed(2)}px ${s.y.toFixed(2)}px`;
+    if (!pointer) return;
+    // All reads, then all writes: one layout for the whole frame, not one for each pill.
+    const rects = pills.map(({ el }) => el.getBoundingClientRect());
+    const k = follow(0.2);
+    pills.forEach((pill, i) => {
+      const goal = lean(rects[i], pill, pointer as { x: number; y: number });
+      const settled = Math.abs(goal.x - pill.x) + Math.abs(goal.y - pill.y) < 0.02;
+      if (settled) return;
+      pill.x += (goal.x - pill.x) * k;
+      pill.y += (goal.y - pill.y) * k;
+      const home = Math.abs(pill.x) + Math.abs(pill.y) < 0.02;
+      pill.el.style.translate = home ? '' : `${pill.x.toFixed(2)}px ${pill.y.toFixed(2)}px`;
     });
   };
+}
+
+/** How far a pill should lean for a pointer at `to`. `rect` includes its current lean. */
+function lean(rect: DOMRect, { x, y }: Pill, to: { x: number; y: number }) {
+  const onScreen = rect.width > 0 && rect.bottom > 0 && rect.top < window.innerHeight;
+  if (!onScreen) return { x: 0, y: 0 };
+  const [left, right, top, bottom] = [rect.left - x, rect.right - x, rect.top - y, rect.bottom - y];
+  const gapX = to.x - clamp(to.x, left, right);
+  const gapY = to.y - clamp(to.y, top, bottom);
+  const nearness = 1 - Math.hypot(gapX, gapY) / REACH;
+  if (nearness <= 0) return { x: 0, y: 0 };
+  const dx = to.x - (left + right) / 2;
+  const dy = to.y - (top + bottom) / 2;
+  const distance = Math.hypot(dx, dy) || 1;
+  const amount = (Math.min(LEAN, distance * 0.25) * nearness) / distance;
+  return { x: dx * amount, y: dy * amount };
+}
+
+function fillFromPointer(el: HTMLElement) {
+  const startAt = (event: PointerEvent) => {
+    const { left, top, width, height } = el.getBoundingClientRect();
+    // A quick pointer is already far away when it reports leaving. The fill starts at the edge
+    // it crossed, or it would no longer cover a pill that stays filled.
+    el.style.setProperty('--fx', `${clamp(event.clientX - left, 0, width)}px`);
+    el.style.setProperty('--fy', `${clamp(event.clientY - top, 0, height)}px`);
+  };
+  el.addEventListener('pointerenter', (event) => {
+    if (event.pointerType !== 'mouse') return;
+    startAt(event);
+    el.classList.add('is-hot');
+  });
+  el.addEventListener('pointerleave', (event) => {
+    startAt(event);
+    el.classList.remove('is-hot');
+  });
 }

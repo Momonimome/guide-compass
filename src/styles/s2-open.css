@@ -1,13 +1,34 @@
 /* S2 · Open */
-.s2__copy { display: grid; gap: 0.3em; color: var(--bone); max-width: 22em; }
+.s2__copy {
+  display: grid;
+  gap: 0.3em;
+  color: var(--bone);
+  max-width: 22em;
+}
 
-.is-motion .s2 { height: 100vh; min-height: 0; padding: 0; display: block; z-index: 20; }
+.is-motion .s2 {
+  height: 100vh;
+  min-height: 0;
+  padding: 0;
+  display: block;
+  z-index: 20;
+}
 .is-motion .s2__copy {
-  position: absolute; left: var(--m); bottom: calc(var(--m) + 96px + var(--vb));
-  width: calc(5 * var(--col) + 4 * var(--g)); max-width: none;
+  position: absolute;
+  left: var(--m);
+  bottom: calc(var(--m) + 96px + var(--vb));
+  width: calc(5 * var(--col) + 4 * var(--g));
+  max-width: none;
   display: grid;
 }
-.is-motion .s2__a, .is-motion .s2__b { grid-area: 1 / 1; }
+.is-motion .s2__a,
+.is-motion .s2__b {
+  grid-area: 1 / 1;
+}
 @media (max-width: 639px) {
-  .is-motion .s2__copy { width: auto; right: var(--m); bottom: calc(var(--m) + 64px + var(--vb)); }
+  .is-motion .s2__copy {
+    width: auto;
+    right: var(--m);
+    bottom: calc(var(--m) + 64px + var(--vb));
+  }
 }

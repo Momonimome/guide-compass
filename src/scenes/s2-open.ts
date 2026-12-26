@@ -1,30 +1,30 @@
-import { split } from '../ui/split';
-import { s2 } from './poses';
-import { scrubbed, riseIn, dropOut } from './make';
-import type { Ctx, Scene } from './types';
-import type { Pose } from '../gl/stage';
 import gsap from 'gsap';
+import { find } from '../lib/dom';
+import { split } from '../ui/split';
+import { openPose } from './poses';
+import { dropOut, riseIn, scrubbed } from './scrub';
+import type { Scene, SceneContext } from './types';
 
-/** S2 · Open (pinned 200vh). Arc and dolly in; the lid swings open; LOOK WITHIN reads. */
-export function setupOpen(ctx: Ctx): Scene {
-  const el = document.querySelector<HTMLElement>('.s2')!;
-  const a = split(el.querySelector<HTMLElement>('.s2__a')!);
-  const b = split(el.querySelector<HTMLElement>('.s2__b')!);
-  gsap.set([...a, ...b], { yPercent: 110 });
+/** S2 · Open. The camera closes in, the lid swings open, and light finds the words inside it. */
+export function openScene(ctx: SceneContext): Scene {
+  const el = find('.s2');
+  const first = split(find('.s2__a', el));
+  const second = split(find('.s2__b', el));
+  gsap.set([...first, ...second], { yPercent: 110 });
 
-  const { tl, st } = scrubbed(el, { pin: true, end: () => `+=${ctx.len(200)}` });
-  riseIn(tl, a, 0.1);
-  dropOut(tl, a, 0.55);
-  riseIn(tl, b, 0.59);
+  const { track, timeline } = scrubbed(ctx, 's2', el, {
+    pin: true,
+    end: () => `+=${ctx.scrollLength(200)}`,
+  });
+  riseIn(timeline, first, 0.04);
+  dropOut(timeline, first, 0.52);
+  riseIn(timeline, second, 0.57);
 
   return {
-    id: 's2',
-    el,
-    st,
-    progress: () => tl.progress(),
-    pose: (p: number, out: Pose) => void s2(ctx, p, out),
-    canvas: () => true,
+    ...track,
     theme: () => 'dark',
-    start: () => st.start,
+    landing: () => track.trigger.start,
+    showsStage: () => true,
+    pose: (p, out) => openPose(ctx, p, out),
   };
 }

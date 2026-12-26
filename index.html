@@ -7,60 +7,46 @@
   <meta name="description" content="A compass with no north and no needle. One red dot, worn at the chest. Look within.">
   <meta name="theme-color" content="#050505">
   <meta name="color-scheme" content="dark">
+  <!--if:site--><link rel="canonical" href="{{SITE_URL}}/"><!--/if-->
+  <!--if:verification--><meta name="google-site-verification" content="{{GOOGLE_SITE_VERIFICATION}}"><!--/if-->
+
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <!--if:site--><link rel="canonical" href="{{SITE_URL}}/">
-  <meta property="og:url" content="{{SITE_URL}}/">
-  <meta property="og:image" content="{{SITE_URL}}/og.jpg"><!--/if-->
+  <link rel="manifest" href="/site.webmanifest">
+
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="GUIDE Compass">
   <meta property="og:title" content="GUIDE Compass — Look Within">
   <meta property="og:description" content="A compass with no north and no needle. One red dot, worn at the chest. Look within.">
+  <!--if:site--><meta property="og:url" content="{{SITE_URL}}/">
+  <meta property="og:image" content="{{SITE_URL}}/og.jpg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="The GUIDE Compass, lid open, one red dot on an empty dial.">
+  <meta property="og:image:alt" content="The GUIDE Compass, lid open, one red dot on an empty dial."><!--/if-->
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="preload" href="/fonts/anton-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="/fonts/outfit-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <script>
-    // Mode is decided before first paint so the layout never shifts:
-    // is-motion (full experience), plus is-calm when the visitor asks for reduced motion
-    // (the same 3D scroll story, gentler); is-static only without WebGL or with ?static;
-    // no-js stays when scripts are off. ?motion forces the full version, ?calm the gentle one.
-    // A failed start sets a one-time session flag: still layout for that load only.
-    (function (d) {
-      var c = d.documentElement, m = 'is-static', q = location.search, once = false;
-      try { once = sessionStorage.getItem('guide-fallback') === '1'; sessionStorage.removeItem('guide-fallback'); } catch (e) {}
-      try {
-        if (/[?&]poster=/.test(q)) m = 'is-motion is-poster';
-        else if (!once && !/[?&]static/.test(q)) {
-          // three.js needs WebGL 2. Phones on their side (short landscape touch screens) get the
-          // still layout, which is built for any width; ?motion overrides that.
-          var k = d.createElement('canvas'), g = k.getContext('webgl2');
-          var side = !/[?&]motion/.test(q) && matchMedia('(pointer: coarse) and (orientation: landscape) and (max-height: 500px)').matches;
-          if (g) {
-            if (side) m = 'is-static is-side';
-            else {
-              m = 'is-motion';
-              if (/[?&]calm/.test(q) || (!/[?&]motion/.test(q) && matchMedia('(prefers-reduced-motion: reduce)').matches)) m += ' is-calm';
-            }
-            var x = g.getExtension('WEBGL_lose_context'); if (x) x.loseContext();
-          }
-        }
-      } catch (e) {}
-      // Static mode fades sections in as they enter (0.3s opacity); hide them before first paint.
-      if (/^is-static/.test(m) && 'IntersectionObserver' in window) m += ' is-fade';
-      c.className = c.className.replace('no-js', 'js ' + m);
-    })(document);
-  </script>
+  <!--if:site--><script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      "name": "GUIDE Compass",
+      "url": "{{SITE_URL}}/",
+      "description": "A compass with no north and no needle. One red dot, worn at the chest.",
+      "publisher": { "@type": "Organization", "name": "GUIDE" }
+    }
+  </script><!--/if-->
+
+  <link rel="preload" href="/fonts/anton.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/outfit.woff2" as="font" type="font/woff2" crossorigin>
+  <!--HEAD_SCRIPT-->
   <script type="module" src="/src/main.ts"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
 
-  <div class="preloader" aria-hidden="true">
-    <span class="preloader__count micro">000</span>
-    <span class="preloader__label micro">GUIDE COMPASS</span>
+  <div class="preloader">
+    <p class="vh" role="status">Loading</p>
+    <span class="preloader__count micro" aria-hidden="true">000</span>
+    <span class="preloader__label micro" aria-hidden="true">GUIDE COMPASS</span>
   </div>
 
   <header class="toprow ui">
@@ -86,8 +72,8 @@
     </nav>
   </div>
 
-  <div class="bottomrow ui">
-    <p class="bottomrow__left micro">THE GUIDE COMPASS<br>SCROLL TO OPEN <svg class="ar" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1.5v8.5M2.5 6.5 6 10l3.5-3.5"/></svg></p>
+  <section class="bottomrow ui" aria-label="Scenes and reservation">
+    <p class="bottomrow__left micro">THE GUIDE COMPASS<br><span class="bottomrow__hint">SCROLL TO OPEN <svg class="ar" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1.5v8.5M2.5 6.5 6 10l3.5-3.5"/></svg></span></p>
     <nav class="pager" aria-label="Scenes">
       <span class="pager__count micro" aria-hidden="true"><span class="pager__n">1</span>/8</span>
       <button class="pager__mark" type="button" data-to="s1" aria-label="Look within" aria-current="true"></button>
@@ -103,15 +89,13 @@
       <p class="micro bottomrow__sizes"><span class="mute">SIZES</span><br>35 · 40 MM</p>
       <a class="pill" href="#reserve" data-nav><span class="pill__fill" aria-hidden="true"></span><span class="pill__label">RESERVE</span><span class="pill__cap" aria-hidden="true"><svg class="ar" viewBox="0 0 12 12"><path d="M1.5 6h8.5M6.5 2.5 10 6l-3.5 3.5"/></svg></span></a>
     </div>
-  </div>
+  </section>
 
   <canvas class="stage" aria-hidden="true"></canvas>
 
-  <!-- Front text layer: decorative duplicates that sit over the 3D canvas. -->
+  <!-- The letters of TIME that stand in front of the chain. The rest are in S6, behind it. -->
   <div class="front" aria-hidden="true">
-    <div class="front__time">
-      <p class="fitword s6__word"><span class="l off">T</span><span class="l">I</span><span class="l off">M</span><span class="l">E</span></p>
-    </div>
+    <p class="s6__word"><span class="l is-off">T</span><span class="l">I</span><span class="l is-off">M</span><span class="l">E</span></p>
   </div>
 
   <main id="main" tabindex="-1">
@@ -125,13 +109,13 @@
       </h1>
       <p class="hero__line hero__line--with hero__line--outline" aria-hidden="true">WITH</p>
       <p class="hero__tag accent">Your north.<br><em>Your calling.</em></p>
-      <img class="poster" src="/posters/s1.jpg" alt="The GUIDE Compass, lid closed, hanging on its chain." width="1440" height="900" loading="lazy" decoding="async">
+      <img class="poster" data-widths="720 1440" sizes="100vw" src="/posters/s1.jpg" alt="The GUIDE Compass, lid closed, hanging on its chain." width="1440" height="900" loading="lazy" decoding="async">
     </section>
 
     <!-- S2 · Open -->
-    <section class="scene s2 pinned" data-scene="s2" aria-labelledby="s2-title">
+    <section class="scene s2" data-scene="s2" aria-labelledby="s2-title">
       <h2 class="vh" id="s2-title">Open</h2>
-      <img class="poster" src="/posters/s2.jpg" alt="The Compass face-on with its lid open, an empty grey dial and one red dot." width="1440" height="900" loading="lazy" decoding="async">
+      <img class="poster" data-widths="720 1440" sizes="100vw" src="/posters/s2.jpg" alt="The Compass face-on with its lid open, an empty grey dial and one red dot." width="1440" height="900" loading="lazy" decoding="async">
       <div class="s2__copy accent">
         <p class="s2__a">Every compass tells you where to go.</p>
         <p class="s2__b">This one <em>points to you.</em></p>
@@ -139,9 +123,9 @@
     </section>
 
     <!-- S3 · Empty -->
-    <section class="scene s3 pinned" data-scene="s3" aria-labelledby="s3-title">
+    <section class="scene s3" data-scene="s3" aria-labelledby="s3-title">
       <h2 class="vh" id="s3-title">Empty</h2>
-      <img class="poster" src="/posters/s3.jpg" alt="Close on the dial: a field of brushed grey with the red dot at its centre." width="1440" height="900" loading="lazy" decoding="async">
+      <img class="poster" data-widths="720 1440" sizes="100vw" src="/posters/s3.jpg" alt="Close on the dial: a field of brushed grey with the red dot at its centre." width="1440" height="900" loading="lazy" decoding="async">
       <svg class="ghost" viewBox="-50 -50 100 100" aria-hidden="true">
         <g class="ghost__letters">
           <text class="ghost__l ghost__n" x="0" y="-36">N</text>
@@ -164,7 +148,7 @@
     </section>
 
     <!-- S4 · The dot -->
-    <section class="scene s4 pinned" data-scene="s4" aria-labelledby="s4-title">
+    <section class="scene s4" data-scene="s4" aria-labelledby="s4-title">
       <div class="s4__red" aria-hidden="true"></div>
       <h2 class="s4__title display-l" id="s4-title">
         <span class="s4__line">YOU ARE</span>
@@ -174,45 +158,45 @@
     </section>
 
     <!-- S5 · The object -->
-    <section class="scene s5 pinned" id="object" data-scene="s5" aria-labelledby="s5-title">
+    <section class="scene s5" id="object" data-scene="s5" aria-labelledby="s5-title">
       <h2 class="s5__title display-l" id="s5-title" aria-label="The object"><span class="clump" aria-hidden="true">TH</span><span class="clump" aria-hidden="true">E OB</span><span class="clump" aria-hidden="true">JECT</span></h2>
       <p class="s5__sentence accent">Seven parts and <em>nothing extra.</em><br>Drag to look closer.</p>
       <div class="row">
         <div class="row__track">
-          <figure class="card card--img" style="--w:300;--h:400" data-shot="dial">
-            <div class="card__media"><img src="/posters/cards/01-dial.jpg" alt="The dial seen straight down: empty grey, one red dot." width="600" height="800" loading="lazy" decoding="async" draggable="false"></div>
+          <figure class="card card--img card--dial">
+            <div class="card__media"><img data-widths="300 600" sizes="300px" src="/posters/cards/01-dial.jpg" alt="The dial seen straight down: empty grey, one red dot." width="600" height="800" loading="lazy" decoding="async" draggable="false"></div>
             <figcaption><span class="micro">01 — DIAL</span><span class="card__cap">An empty grey face. Lighter at the centre, darker at the edge, so the eye is pulled inward.</span></figcaption>
           </figure>
-          <div class="card card--text card--grey" style="--w:240;--h:240">
+          <div class="card card--text card--forms">
             <p class="card__title">TWO FORMS</p>
             <p class="card__body">Hinged lid or open face.</p>
           </div>
-          <figure class="card card--img" style="--w:260;--h:340" data-shot="dot">
-            <div class="card__media"><img src="/posters/cards/02-dot.jpg" alt="Macro of the red enamel dome in raking light." width="520" height="680" loading="lazy" decoding="async" draggable="false"></div>
+          <figure class="card card--img card--dot">
+            <div class="card__media"><img data-widths="260 520" sizes="260px" src="/posters/cards/02-dot.jpg" alt="Macro of the red enamel dome in raking light." width="520" height="680" loading="lazy" decoding="async" draggable="false"></div>
             <figcaption><span class="micro">02 — DOT</span><span class="card__cap">A dome of glossy red enamel. The only colour on the piece.</span></figcaption>
           </figure>
-          <figure class="card card--img" style="--w:340;--h:440" data-shot="crystal">
-            <div class="card__media"><img src="/posters/cards/03-crystal.jpg" alt="The open case from the side, the red dot under the domed crystal." width="680" height="880" loading="lazy" decoding="async" draggable="false"></div>
+          <figure class="card card--img card--crystal">
+            <div class="card__media"><img data-widths="340 680" sizes="340px" src="/posters/cards/03-crystal.jpg" alt="The open case from the side, the red dot under the domed crystal." width="680" height="880" loading="lazy" decoding="async" draggable="false"></div>
             <figcaption><span class="micro">03 — CRYSTAL</span><span class="card__cap">A domed crystal brings the dial close, so the dot seems to float.</span></figcaption>
           </figure>
-          <figure class="card card--img" style="--w:300;--h:300" data-shot="case">
-            <div class="card__media"><img src="/posters/cards/04-case.jpg" alt="The case in three-quarter view with the lid closed." width="600" height="600" loading="lazy" decoding="async" draggable="false"></div>
+          <figure class="card card--img card--case">
+            <div class="card__media"><img data-widths="300 600" sizes="300px" src="/posters/cards/04-case.jpg" alt="The case in three-quarter view with the lid closed." width="600" height="600" loading="lazy" decoding="async" draggable="false"></div>
             <figcaption><span class="micro">04 — CASE</span><span class="card__cap">Rounded, with a slim bezel and a gently domed back. It sits flat against the chest.</span></figcaption>
           </figure>
-          <div class="card card--text card--outline" style="--w:220;--h:260">
+          <div class="card card--text card--sizes">
             <p class="card__title">FIND YOUR SIZE</p>
             <a class="pill" href="#finishes" data-nav><span class="pill__fill" aria-hidden="true"></span><span class="pill__label">35 · 40 MM</span><span class="pill__cap" aria-hidden="true"><svg class="ar" viewBox="0 0 12 12"><path d="M3 9 9.5 2.5M4 2.5h5.5V8"/></svg></span></a>
           </div>
-          <figure class="card card--img" style="--w:260;--h:380" data-shot="crown">
-            <div class="card__media"><img src="/posters/cards/05-crown.jpg" alt="Macro of the fluted crown and the bow from the front and above." width="520" height="760" loading="lazy" decoding="async" draggable="false"></div>
+          <figure class="card card--img card--crown">
+            <div class="card__media"><img data-widths="260 520" sizes="260px" src="/posters/cards/05-crown.jpg" alt="Macro of the fluted crown and the bow from the front and above." width="520" height="760" loading="lazy" decoding="async" draggable="false"></div>
             <figcaption><span class="micro">05 — CROWN AND BOW</span><span class="card__cap">Borrowed from the pocket watch. Where the chain begins.</span></figcaption>
           </figure>
-          <figure class="card card--img" style="--w:380;--h:300" data-shot="chain">
-            <div class="card__media"><img src="/posters/cards/06-chain.jpg" alt="Macro of the chain, links running diagonally." width="760" height="600" loading="lazy" decoding="async" draggable="false"></div>
+          <figure class="card card--img card--chain">
+            <div class="card__media"><img data-widths="380 760" sizes="380px" src="/posters/cards/06-chain.jpg" alt="Macro of the chain, links running diagonally." width="760" height="600" loading="lazy" decoding="async" draggable="false"></div>
             <figcaption><span class="micro">06 — CHAIN</span><span class="card__cap">Fine steel, aged on purpose.</span></figcaption>
           </figure>
-          <figure class="card card--img" style="--w:300;--h:400" data-shot="engraving">
-            <div class="card__media"><img src="/posters/cards/07-engraving.jpg" alt="The inside of the lid, engraved LOOK WITHIN, in raking light." width="600" height="800" loading="lazy" decoding="async" draggable="false"></div>
+          <figure class="card card--img card--engraving">
+            <div class="card__media"><img data-widths="300 600" sizes="300px" src="/posters/cards/07-engraving.jpg" alt="The inside of the lid, engraved LOOK WITHIN, in raking light." width="600" height="800" loading="lazy" decoding="async" draggable="false"></div>
             <figcaption><span class="micro">07 — ENGRAVING</span><span class="card__cap">GUIDE on the back. LOOK WITHIN inside the lid.</span></figcaption>
           </figure>
         </div>
@@ -221,12 +205,10 @@
     </section>
 
     <!-- S6 · Time -->
-    <section class="scene s6 pinned" id="time" data-scene="s6" aria-labelledby="s6-title">
+    <section class="scene s6" id="time" data-scene="s6" aria-labelledby="s6-title">
       <div class="s6__field" aria-hidden="true"></div>
-      <img class="poster" src="/posters/s6.jpg" alt="The chain running across the frame to the closed Compass." width="1440" height="900" loading="lazy" decoding="async">
-      <div class="s6__back">
-        <h2 class="fitword s6__word" id="s6-title" aria-label="Time"><span class="l" aria-hidden="true">T</span><span class="l off" aria-hidden="true">I</span><span class="l" aria-hidden="true">M</span><span class="l off" aria-hidden="true">E</span></h2>
-      </div>
+      <img class="poster" data-widths="720 1440" sizes="100vw" src="/posters/s6.jpg" alt="The chain running across the frame to the closed Compass." width="1440" height="900" loading="lazy" decoding="async">
+      <h2 class="s6__word" id="s6-title" aria-label="Time"><span class="l" aria-hidden="true">T</span><span class="l is-off" aria-hidden="true">I</span><span class="l" aria-hidden="true">M</span><span class="l is-off" aria-hidden="true">E</span></h2>
       <div class="s6__copy">
         <p class="accent">The compass stays quiet. <em>The chain carries the years.</em></p>
         <p class="body">Fine steel with an aged finish. Dark where the links touch, worn bright at the edges.</p>
@@ -237,12 +219,12 @@
     <section class="scene s7" id="finishes" data-scene="s7" aria-labelledby="s7-title">
       <h2 class="s7__title display-l" id="s7-title"><span class="s7__line">THREE FINISHES.</span><span class="s7__line">TWO SIZES.</span></h2>
       <figure class="s7__poster" aria-hidden="true">
-        <img class="poster" data-finish="black" data-side="front" src="/posters/s7-black-front.jpg" alt="" width="1440" height="900" loading="lazy" decoding="async">
-        <img class="poster" data-finish="silver" data-side="front" src="/posters/s7-silver-front.jpg" alt="" width="1440" height="900" loading="lazy" decoding="async" hidden>
-        <img class="poster" data-finish="gunmetal" data-side="front" src="/posters/s7-gunmetal-front.jpg" alt="" width="1440" height="900" loading="lazy" decoding="async" hidden>
-        <img class="poster" data-finish="black" data-side="back" src="/posters/s7-black-back.jpg" alt="" width="1440" height="900" loading="lazy" decoding="async" hidden>
-        <img class="poster" data-finish="silver" data-side="back" src="/posters/s7-silver-back.jpg" alt="" width="1440" height="900" loading="lazy" decoding="async" hidden>
-        <img class="poster" data-finish="gunmetal" data-side="back" src="/posters/s7-gunmetal-back.jpg" alt="" width="1440" height="900" loading="lazy" decoding="async" hidden>
+        <img class="poster" data-widths="720 1440" sizes="100vw" data-finish="black" data-side="front" src="/posters/s7-black-front.jpg" alt="" width="1440" height="900" loading="lazy" decoding="async">
+        <img class="poster" data-widths="720 1440" sizes="100vw" data-finish="silver" data-side="front" src="/posters/s7-silver-front.jpg" alt="" width="1440" height="900" loading="lazy" decoding="async" hidden>
+        <img class="poster" data-widths="720 1440" sizes="100vw" data-finish="gunmetal" data-side="front" src="/posters/s7-gunmetal-front.jpg" alt="" width="1440" height="900" loading="lazy" decoding="async" hidden>
+        <img class="poster" data-widths="720 1440" sizes="100vw" data-finish="black" data-side="back" src="/posters/s7-black-back.jpg" alt="" width="1440" height="900" loading="lazy" decoding="async" hidden>
+        <img class="poster" data-widths="720 1440" sizes="100vw" data-finish="silver" data-side="back" src="/posters/s7-silver-back.jpg" alt="" width="1440" height="900" loading="lazy" decoding="async" hidden>
+        <img class="poster" data-widths="720 1440" sizes="100vw" data-finish="gunmetal" data-side="back" src="/posters/s7-gunmetal-back.jpg" alt="" width="1440" height="900" loading="lazy" decoding="async" hidden>
       </figure>
       <div class="s7__finishes">
         <div class="s7__pills" role="group" aria-label="Finish">
@@ -261,26 +243,26 @@
           <button class="toggle__opt" type="button" data-size="35" aria-pressed="false">35 MM</button>
           <button class="toggle__opt" type="button" data-size="40" aria-pressed="true">40 MM</button>
         </div>
-        <button class="pill s7__flip" type="button"><span class="pill__fill" aria-hidden="true"></span><span class="pill__label"><span class="s7__flip-front">FLIP</span><span class="s7__flip-back" hidden>FRONT</span></span><span class="pill__cap" aria-hidden="true"><svg class="ar" viewBox="0 0 12 12"><path d="M9.6 4.3A4 4 0 1 0 10 7M9.8 1.3v3.1H6.7"/></svg></span></button>
+        <button class="pill s7__flip" type="button"><span class="pill__fill" aria-hidden="true"></span><span class="pill__label">FLIP</span><span class="pill__cap" aria-hidden="true"><svg class="ar" viewBox="0 0 12 12"><path d="M9.6 4.3A4 4 0 1 0 10 7M9.8 1.3v3.1H6.7"/></svg></span></button>
       </div>
       <div class="ruler" aria-hidden="true"><span class="ruler__line"></span><span class="ruler__n micro"><span class="ruler__v">40</span> MM</span></div>
     </section>
 
     <!-- S8 · Reserve -->
     <section class="scene s8" id="reserve" data-scene="s8" aria-labelledby="s8-title">
-      <img class="poster" src="/posters/s8.jpg" alt="The Compass face-on, lid open, the red dot at the centre of the dial." width="1440" height="900" loading="lazy" decoding="async">
+      <img class="poster" data-widths="720 1440" sizes="100vw" src="/posters/s8.jpg" alt="The Compass face-on, lid open, the red dot at the centre of the dial." width="1440" height="900" loading="lazy" decoding="async">
       <svg class="s8__ring" aria-hidden="true"><circle cx="50%" cy="50%" r="49%"/></svg>
       <div class="s8__text">
         <p class="s8__before accent">You are already <em>guide</em>d.</p>
         <h2 class="s8__title display-l" id="s8-title">YOU ARE HERE.</h2>
       </div>
-      <form class="reserve" novalidate>
-        <label class="vh" for="email">Email address</label>
+      <form class="reserve"<!--if:endpoint--> action="{{WAITLIST_ENDPOINT}}" method="post"<!--/if-->>
+        <!--if:field--><label class="vh" for="email">Email address</label><!--/if-->
         <div class="reserve__row">
-          <input class="reserve__input" id="email" name="email" type="email" autocomplete="email" placeholder="EMAIL ADDRESS" required aria-describedby="reserve-note reserve-status">
-          <!--if:endpoint--><button class="pill reserve__btn" type="submit"><span class="pill__fill" aria-hidden="true"></span><span class="pill__label"><span data-state="idle">RESERVE YOURS</span><span data-state="sending" hidden>SENDING</span></span><span class="pill__cap" aria-hidden="true"><svg class="ar" viewBox="0 0 12 12"><path d="M1.5 6h8.5M6.5 2.5 10 6l-3.5 3.5"/></svg></span></button><!--/if-->
-          <!--if:email--><a class="pill reserve__btn" href="mailto:{{CONTACT_EMAIL}}"><span class="pill__fill" aria-hidden="true"></span><span class="pill__label">RESERVE YOURS</span><span class="pill__cap" aria-hidden="true"><svg class="ar" viewBox="0 0 12 12"><path d="M1.5 6h8.5M6.5 2.5 10 6l-3.5 3.5"/></svg></span></a><!--/if-->
-          <!--if:none--><button class="pill pill--plain reserve__btn" type="button" disabled><span class="pill__fill" aria-hidden="true"></span><span class="pill__label">OPENING SOON</span></button><!--/if-->
+          <!--if:field--><input class="reserve__input" id="email" name="email" type="email" autocomplete="email" placeholder="EMAIL ADDRESS" required aria-describedby="reserve-note reserve-status"<!--if:closed--> disabled<!--/if-->><!--/if-->
+          <!--if:endpoint--><button class="pill reserve__btn" type="submit"><span class="pill__fill" aria-hidden="true"></span><span class="pill__label" data-label>RESERVE YOURS</span><span class="pill__cap" aria-hidden="true"><svg class="ar" viewBox="0 0 12 12"><path d="M1.5 6h8.5M6.5 2.5 10 6l-3.5 3.5"/></svg></span></button><!--/if-->
+          <!--if:mail--><a class="pill reserve__btn" href="mailto:{{CONTACT_EMAIL}}"><span class="pill__fill" aria-hidden="true"></span><span class="pill__label">RESERVE YOURS</span><span class="pill__cap" aria-hidden="true"><svg class="ar" viewBox="0 0 12 12"><path d="M1.5 6h8.5M6.5 2.5 10 6l-3.5 3.5"/></svg></span></a><!--/if-->
+          <!--if:closed--><button class="pill pill--plain reserve__btn" type="button" disabled><span class="pill__fill" aria-hidden="true"></span><span class="pill__label">OPENING SOON</span></button><!--/if-->
         </div>
         <p class="micro reserve__note" id="reserve-note">ONE EMAIL WHEN THE COMPASS IS READY. NOTHING ELSE.</p>
         <p class="micro reserve__status" id="reserve-status" role="status" aria-live="polite">
@@ -302,7 +284,7 @@
       </p>
       <a class="footer__top" href="#top" data-nav>BACK TO TOP <svg class="ar" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 10.5V2M2.5 5.5 6 2l3.5 3.5"/></svg></a>
     </div>
-    <div class="footer__logo fitlogo" role="img" aria-label="GUIDE"><!--GUIDE_LOGO--></div>
+    <div class="footer__logo" role="img" aria-label="GUIDE"><!--GUIDE_LOGO--></div>
   </footer>
 
   <div class="grain" aria-hidden="true"></div>

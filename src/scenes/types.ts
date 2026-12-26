@@ -1,37 +1,53 @@
-import type Lenis from 'lenis';
 import type { ScrollTrigger } from 'gsap/ScrollTrigger';
-import type { Stage, Pose } from '../gl/stage';
+import type Lenis from 'lenis';
+import type { Pose } from '../gl/pose';
+import type { Stage } from '../gl/stage';
+import type { View } from '../lib/viewport';
 import type { Cursor } from '../ui/cursor';
 import type { Theme } from '../ui/theme';
 
-export interface Ctx {
+/** What every scene is given. The view and scroll position are kept up to date. */
+export interface SceneContext extends View {
   stage: Stage;
-  lenis: Lenis | null;
   cursor: Cursor;
-  /** Under 640px wide. */
-  phone: boolean;
-  /** Reduced motion asked for: same story, no autonomous movement, no dive into the dot. */
+  /** Smooth scrolling; null on touch and in calm mode, where scrolling is native. */
+  lenis: Lenis | null;
+  /** Reduced motion: the same story with nothing moving on its own. */
   calm: boolean;
-  vw: number;
-  vh: number;
-  /** Scene length in px: vh units, 70% on phones. */
-  len(vhUnits: number): number;
+  /** Scroll position at the start of this frame. */
+  scroll: number;
+  /** Scroll length in px for a pinned scene, from viewport-height units. Shorter on phones. */
+  scrollLength(vhUnits: number): number;
+  /** Scrolls the page there at once. */
+  jumpTo(y: number): void;
 }
 
-export interface Scene {
-  id: string;
-  el: HTMLElement;
-  /** Drives progress (smoothed when scrubbed). */
-  st: ScrollTrigger;
-  /** Smoothed progress 0..1. */
+/** The scroll-scrubbed core of a scene, made by `scrubbed()`. */
+export interface Track {
+  readonly id: string;
+  readonly el: HTMLElement;
+  readonly trigger: ScrollTrigger;
+  /** Smoothed progress through the scene, 0..1. */
   progress(): number;
-  /** 3D frame at progress p. Scenes without one leave the canvas hidden. */
-  pose?(p: number, out: Pose): void;
-  /** Is the 3D canvas on at progress p? */
-  canvas?(p: number): boolean;
+}
+
+export interface Scene extends Track {
+  /** Colours of the fixed interface at progress `p`. */
   theme(p: number): Theme;
-  /** Per-frame DOM work while near the viewport. */
+  /** Scroll position the pager and menu bring the visitor to. */
+  landing(): number;
+  /** Writes the 3D frame at progress `p`. */
+  pose?(p: number, out: Pose): void;
+  /** Whether the 3D canvas shows at progress `p`. Without it, the canvas is off. */
+  showsStage?(p: number): boolean;
+  /** Per-frame work outside the 3D canvas. */
   update?(p: number): void;
-  /** Scroll position at which the scene starts (pager, nav). */
-  start(): number;
+  /** Called after the viewport has changed size. */
+  resize?(): void;
+}
+
+/** The size the visitor picked in S7, carried on into S8. */
+export interface ProductSize {
+  scale: number;
+  mm: number;
 }

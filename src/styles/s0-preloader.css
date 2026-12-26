@@ -1,5 +1,24 @@
-/* S0 · Preloader. The red dot itself is the cursor element (ui.css), centred while loading. */
-.preloader__count, .preloader__label { position: absolute; bottom: var(--m); }
-.preloader__count { left: var(--m); font-variant-numeric: tabular-nums; }
-.preloader__label { right: var(--m); }
-.preloader.is-done { pointer-events: none; }
+/* S0 · Preloader. The red dot is the cursor's own element (ui.css), centred while loading. */
+.preloader {
+  display: none;
+}
+.is-motion .preloader {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: var(--black);
+  color: var(--bone);
+}
+.preloader__count,
+.preloader__label {
+  position: absolute;
+  bottom: var(--m);
+}
+.preloader__count {
+  left: var(--m);
+  font-variant-numeric: tabular-nums;
+}
+.preloader__label {
+  right: var(--m);
+}

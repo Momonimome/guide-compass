@@ -1,103 +1,111 @@
 import gsap from 'gsap';
-import { s6End, s7, ease } from './poses';
-import { scrubbed } from './make';
-import { lerpPose, type Pose, type FinishId } from '../gl/stage';
-import type { Ctx, Scene } from './types';
+import { SCALE_35 } from '../gl/dimensions';
+import { find } from '../lib/dom';
+import { clamp01, span } from '../lib/math';
+import { isNarrow } from '../lib/viewport';
+import { initFinishControls } from '../ui/finish-controls';
+import { ClearOfRows } from '../ui/rows';
+import { finishesPose } from './poses';
+import { scrubbed } from './scrub';
+import type { ProductSize, Scene, SceneContext } from './types';
+
+/** Gap between the case and the ruler beside it, in px. */
+const RULER_GAP = { phone: 14, wide: 44 };
 
 /**
- * S7 · Finishes (100vh, not pinned). The Compass arrives from its S6 pose with the lid
- * opening, scrubbed over this scene's entrance. Finish change: a spin through edge-on,
- * materials swap at that frame. FLIP shows the back. The size toggle scales 1 <-> 0.875.
+ * S7 · Finishes. The Compass turns upright out of S6 with its lid opening. A finish change is
+ * a turn to edge-on and back, with the metal swapped at the moment it cannot be seen.
  */
-export function setupFinishes(ctx: Ctx): Scene {
-  const el = document.querySelector<HTMLElement>('.s7')!;
-  const stage = ctx.stage;
-  const pills = Array.from(el.querySelectorAll<HTMLButtonElement>('.s7__pills .pill'));
-  const lines = Array.from(el.querySelectorAll<HTMLElement>('.s7__lines [data-finish]'));
-  const sizes = Array.from(el.querySelectorAll<HTMLButtonElement>('.toggle__opt'));
-  const flip = el.querySelector<HTMLButtonElement>('.s7__flip')!;
-  const flipFront = flip.querySelector<HTMLElement>('.s7__flip-front')!;
-  const flipBack = flip.querySelector<HTMLElement>('.s7__flip-back')!;
-  const ruler = el.querySelector<HTMLElement>('.ruler')!;
-  const rulerV = el.querySelector<HTMLElement>('.ruler__v')!;
-  const controls = Array.from(el.querySelectorAll<HTMLElement>('.s7__finishes, .s7__controls'));
-  let controlsK = -1;
+export function finishesScene(ctx: SceneContext, size: ProductSize): Scene {
+  const { stage } = ctx;
+  const el = find('.s7');
+  const ruler = find('.ruler', el);
+  const rulerValue = find('.ruler__v', ruler);
+  const text = new ClearOfRows(
+    el,
+    [find('.s7__title', el), find('.s7__finishes', el), find('.s7__controls', el)],
+    ctx,
+  );
 
-  const { tl, st } = scrubbed(el, { start: 'top bottom', end: () => 'top top' });
-  const state = sizeState;
-  let busy = false;
-  let finish: FinishId = 'black';
-  let back = false;
+  const { track } = scrubbed(ctx, 's7', el, { start: 'top bottom', end: () => 'top top' });
+  const landing = () => track.trigger.end;
+  text.showOnFocus(() => ctx.jumpTo(landing()));
 
-  pills.forEach((b) => b.addEventListener('click', () => {
-    const id = b.dataset.finish as FinishId;
-    if (busy || id === finish) return;
-    busy = true;
-    finish = id;
-    pills.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-    lines.forEach((l) => (l.hidden = l.dataset.finish !== id));
-    // Turn 90 degrees to edge-on, swap at that frame, turn back. 0.9s, input ignored meanwhile.
-    gsap.timeline({ onComplete: () => { busy = false; } })
-      .to(stage.extra, { spin: Math.PI / 2, duration: 0.45, ease: 'power3.in' })
-      .add(() => stage.setFinish(id))
-      .to(stage.extra, { spin: 0, duration: 0.45, ease: 'power3.out' });
-  }));
+  /** One movement at a time: input is ignored while the Compass is turning. */
+  let turning = false;
+  const finished = () => {
+    turning = false;
+  };
 
-  flip.addEventListener('click', () => {
-    if (busy) return;
-    busy = true;
-    back = !back;
-    flip.classList.toggle('is-on', back);
-    flipFront.hidden = back;
-    flipBack.hidden = !back;
-    gsap.to(stage.extra, { flip: back ? Math.PI : 0, duration: 1.1, ease: 'power3.inOut', onComplete: () => { busy = false; } });
+  const offset = () => landing() - ctx.scroll;
+  const controls = initFinishControls(el, {
+    onFinish(id) {
+      if (turning) return false;
+      turning = true;
+      gsap
+        .timeline({ onComplete: finished })
+        .to(stage.turn, { spin: Math.PI / 2, duration: 0.45, ease: 'power3.in' })
+        .add(() => stage.setFinish(id))
+        .to(stage.turn, { spin: 0, duration: 0.45, ease: 'power3.out' });
+      return true;
+    },
+    onFlip(back) {
+      if (turning) return false;
+      turning = true;
+      gsap.to(stage.turn, {
+        flip: back ? Math.PI : 0,
+        duration: Math.abs(offset()) > ctx.vh ? 0 : 1.1, // out of sight after a jump
+        ease: 'power3.inOut',
+        onComplete: finished,
+      });
+      return true;
+    },
+    onSize(mm) {
+      gsap.to(size, {
+        mm,
+        scale: mm === 35 ? SCALE_35 : 1,
+        duration: 0.6,
+        ease: 'power3.inOut',
+        overwrite: true,
+        onUpdate: () => {
+          rulerValue.textContent = String(Math.round(size.mm));
+        },
+      });
+      return true;
+    },
   });
 
-  sizes.forEach((b) => b.addEventListener('click', () => {
-    const mm = Number(b.dataset.size);
-    if (busy || mm === state.mm) return;
-    sizes.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-    gsap.to(state, { scale: mm === 35 ? 0.875 : 1, mm, duration: 0.6, ease: 'power3.inOut', onUpdate: () => { rulerV.textContent = String(Math.round(state.mm)); } });
-  }));
+  /** The ruler stands beside the case, exactly as tall, while the scene is at rest. */
+  const placeRuler = (top: number) => {
+    // Seen from the back, the lid lies where the ruler was.
+    const opacity = clamp01(1 - Math.abs(top) / (ctx.vh * 0.3)) * (1 - stage.backShare);
+    ruler.style.opacity = opacity.toFixed(3);
+    if (opacity === 0 || !stage.isEnabled) return;
+    const { x, y, r } = stage.caseScreen();
+    const gap = ctx.phone ? RULER_GAP.phone : RULER_GAP.wide;
+    const left = Math.min(ctx.vw - 60, x + r + gap);
+    ruler.style.height = `${(2 * r).toFixed(1)}px`;
+    ruler.style.transform = `translate3d(${left.toFixed(1)}px, ${(y - r - top).toFixed(1)}px, 0)`;
+  };
 
   return {
-    id: 's7',
-    el,
-    st,
-    progress: () => tl.progress(),
-    pose(p: number, out: Pose) {
-      const from = s6End(ctx), to = s7(ctx);
-      lerpPose(from, to, ease.p2io(p), out);
-      out.lid = 150 * ease.p3o(Math.max(0, (p - 0.25) / 0.75));
-      out.scale = state.scale;
-    },
-    canvas: () => true,
+    ...track,
     theme: () => 'dark',
-    start: () => st.end,
-    update() {
-      const top = el.getBoundingClientRect().top;
-      const near = Math.abs(top) < ctx.vh * 0.3;
-      ruler.style.opacity = near ? String(Math.max(0, 1 - Math.abs(top) / (ctx.vh * 0.3)).toFixed(3)) : '0';
-      // Leaving for S8: the pills and toggle fade before they can cross the dial (phones especially).
-      const k = top >= 0 ? 1 : Math.max(0, 1 + top / (ctx.vh * 0.3));
-      if (Math.abs(k - controlsK) > 0.005) {
-        controlsK = k;
-        controls.forEach((c) => {
-          c.style.opacity = k.toFixed(3);
-          c.style.visibility = k === 0 ? 'hidden' : '';
-        });
-      }
-      if (stage.isEnabled && near) {
-        const c = stage.caseScreen();
-        const h = c.r * 2;
-        if (ctx.phone) ruler.style.left = `${Math.min(ctx.vw - 60, c.x + c.r + 18).toFixed(1)}px`;
-        else ruler.style.left = '';
-        ruler.style.height = `${h.toFixed(1)}px`;
-        ruler.style.transform = `translate3d(0, ${(c.y - c.r - top).toFixed(1)}px, 0)`;
-      }
+    landing,
+    showsStage: () => true,
+    pose(p, out) {
+      finishesPose(ctx, p, out);
+      out.scale = size.scale;
     },
+    update() {
+      const top = offset();
+      // Every other scene shows the Compass from the front.
+      if (Math.abs(top) > ctx.vh / 2) controls.showFront();
+      if (Math.abs(top) > ctx.vh) return;
+      // On narrow screens the controls lie below the Compass, and are gone before they cross it.
+      text.update(top, isNarrow(ctx) ? 1 - span(-top / ctx.vh, 0.02, 0.13) : 1);
+      placeRuler(top);
+    },
+    resize: () => text.measure(),
   };
 }
-
-/** The chosen size, shared with S8. */
-export const sizeState = { scale: 1, mm: 40 };

@@ -1,0 +1,15 @@
+/* The page's styles, in the order they build on each other. */
+@import "./tokens.css";
+@import "./base.css";
+@import "./ui.css";
+@import "./still.css";
+@import "./s0-preloader.css";
+@import "./s1-hero.css";
+@import "./s2-open.css";
+@import "./s3-empty.css";
+@import "./s4-dot.css";
+@import "./s5-object.css";
+@import "./s6-time.css";
+@import "./s7-finishes.css";
+@import "./s8-reserve.css";
+@import "./footer.css";

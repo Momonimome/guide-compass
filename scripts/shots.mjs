@@ -1,96 +1,129 @@
-// npm run shots — Playwright captures every scene at 0, 25, 50, 75 and 100% of its scroll,
-// at 1440x900, 1920x1080 and 390x844, plus one still-layout (?static) pass. Output: shots/.
-// Needs a running server: `npm run dev` (default http://localhost:5173) or pass a URL.
-// Headless Chromium has no GPU here, so it runs with SwiftShader (software GL).
-import { chromium } from 'playwright';
-import fs from 'node:fs';
+// npm run shots — photographs every scene on its way past, and lays the pictures out as one
+// contact sheet per screen size in shots/.
+//
+//   npm run shots -- --size 1440x900 --scenes s1,s7 --at 0,50,100 --full --calm
+//
+// --full keeps every picture as well, at full size. --built photographs the site already in
+// dist/, without building it again.
+import { mkdir } from 'node:fs/promises';
+import { parseArgs } from 'node:util';
+import sharp from 'sharp';
+import { launchChrome, watchErrors, withSite } from './lib/browser.mjs';
 
-const BASE = process.argv[2] || 'http://localhost:5173/';
-const ONLY = process.argv[3] || ''; // e.g. "1440x900" or "1440x900:s3"
-const OUT = 'shots';
-fs.mkdirSync(OUT, { recursive: true });
-
-const viewports = [
-  { name: '1440x900', width: 1440, height: 900 },
-  { name: '1920x1080', width: 1920, height: 1080 },
-  { name: '390x844', width: 390, height: 844, mobile: true },
-];
-const [onlyVp, onlyScene] = ONLY.split(':');
-const browser = await chromium.launch({
-  channel: 'chrome',
-  args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
+const { values: options } = parseArgs({
+  options: {
+    size: { type: 'string', multiple: true, default: ['1440x900', '390x844'] },
+    scenes: { type: 'string' },
+    at: { type: 'string', default: '0,25,50,75,100' },
+    full: { type: 'boolean', default: false },
+    calm: { type: 'boolean', default: false },
+    built: { type: 'boolean', default: false },
+  },
 });
+const points = options.at.split(',').map(Number);
+const wanted = options.scenes?.split(',') ?? ['s1', 's2', 's3', 's4', 's5', 's6', 's7', 's8'];
+const suffix = options.calm ? '-calm' : '';
 const errors = [];
 
-for (const vp of viewports) {
-  if (onlyVp && onlyVp !== vp.name) continue;
+async function openSite(browser, url, size) {
+  const [width, height] = size.split('x').map(Number);
+  const phone = width < 640;
   const page = await browser.newPage({
-    viewport: { width: vp.width, height: vp.height },
-    isMobile: !!vp.mobile, hasTouch: !!vp.mobile, deviceScaleFactor: 1,
-    reducedMotion: 'no-preference',
+    viewport: { width, height },
+    isMobile: phone,
+    hasTouch: phone,
+    reducedMotion: options.calm ? 'reduce' : 'no-preference',
   });
-  page.setDefaultTimeout(120000); // software GL is slow at 1920x1080
-  page.on('console', (m) => { if (m.type() === 'error') errors.push(`${vp.name}: ${m.text()}`); });
-  page.on('pageerror', (e) => errors.push(`${vp.name}: ${e.message}`));
-  await page.goto(BASE);
-  await page.waitForFunction(() => window.__guide && getComputedStyle(document.querySelector('.preloader')).visibility === 'hidden', null, { timeout: 120000 });
-  await page.mouse.move(vp.width * 0.62, vp.height * 0.46);
-  await page.waitForTimeout(7000); // intro (4.6 s drop-in, slower under software GL)
-  const scenes = await page.evaluate(() => window.__guide.scenes.map((s) => ({ id: s.id, start: s.start(), end: s.end() })));
-  for (const s of scenes) {
-    if (onlyScene && !onlyScene.split(',').includes(s.id)) continue;
-    for (const pct of [0, 25, 50, 75, 100]) {
-      const y = Math.round(s.start + ((s.end - s.start) * pct) / 100);
-      await page.evaluate((top) => {
-        const g = window.__guide;
-        if (g.lenis) g.lenis.scrollTo(top, { immediate: true, force: true });
-        else window.scrollTo(0, top);
-      }, y);
-      // Software GL runs at a few fps, so wait until the scrubbed timeline has caught up,
-      // then long enough for 0.25-0.3s interface transitions to finish.
-      await page.waitForTimeout(600);
-      let last = -1;
-      for (let t = 0; t < 30; t++) {
-        const pr = await page.evaluate((id) => window.__guide.scenes.find((x) => x.id === id).progress(), s.id);
-        if (Math.abs(pr - last) < 0.002) break;
-        last = pr;
-        await page.waitForTimeout(500);
-      }
-      await page.waitForTimeout(1500);
-      const file = `${OUT}/${vp.name}-${s.id}-${String(pct).padStart(3, '0')}.jpg`;
-      await page.screenshot({ path: file, type: 'jpeg', quality: 70 });
+  watchErrors(page, size, errors);
+  await page.goto(`${url}?inspect`);
+  await page.waitForFunction(() => window.guide && !document.querySelector('.is-loading'));
+  if (!phone) await page.mouse.move(width * 0.62, height * 0.46);
+  await page.waitForTimeout(options.calm ? 1500 : 5200); // the drop-in
+  return page;
+}
+
+/** Scrolls to a share of a scene and waits for the smoothed timelines to catch up. */
+async function goTo(page, id, percent) {
+  await page.evaluate(
+    async ([sceneId, share]) => {
+      const { ctx, scenes } = window.guide;
+      const scene = scenes.find((s) => s.id === sceneId);
+      const { start, end } = scene.trigger;
+      ctx.jumpTo(start + (end - start) * share);
+      const settled = () => Math.abs(scene.progress() - scene.trigger.progress) < 0.001;
+      const giveUpAt = performance.now() + 4000;
+      do await new Promise(requestAnimationFrame);
+      while (!settled() && performance.now() < giveUpAt);
+    },
+    [id, percent / 100],
+  );
+  await page.waitForTimeout(450); // the interface's own transitions
+}
+
+/** Photographs a list of scenes on one page: a row of pictures for each. */
+async function photograph(browser, url, size, ids) {
+  const page = await openSite(browser, url, size);
+  const rows = [];
+  for (const id of ids) {
+    const row = [];
+    for (const at of points) {
+      await goTo(page, id, at);
+      const picture = await page.screenshot({ type: 'jpeg', quality: 88 });
+      if (options.full) await sharp(picture).toFile(`shots/${size}-${id}-${at}${suffix}.jpg`);
+      row.push(picture);
     }
-  }
-  if (!onlyScene) {
-    await page.evaluate(() => { const g = window.__guide; g.lenis ? g.lenis.scrollTo(0, { immediate: true, force: true }) : window.scrollTo(0, 0); });
-    await page.waitForTimeout(2000);
-    await page.screenshot({ path: `${OUT}/${vp.name}-back-to-top.jpg`, type: 'jpeg', quality: 70 });
+    rows.push(row);
   }
   await page.close();
-  console.log('done', vp.name);
+  return rows;
 }
 
-// Still-layout pass (?static): the poster layout that browsers without WebGL and phones on
-// their side get, one shot per section, desktop and phone. (Reduced motion gets the calm 3D.)
-if (!ONLY || ONLY === 'static') {
-  for (const vp of [{ name: '1440', width: 1440, height: 900 }, { name: '390', width: 390, height: 844 }]) {
-    const page = await browser.newPage({ viewport: { width: vp.width, height: vp.height } });
-    page.on('pageerror', (e) => errors.push(`static ${vp.name}: ${e.message}`));
-    page.on('console', (m) => { if (m.type() === 'error') errors.push(`static ${vp.name}: ${m.text()}`); });
-    const u = new URL(BASE);
-    u.searchParams.set('static', '');
-    await page.goto(u.href);
-    // One viewport shot per section, scrolled into place, after its 0.3s fade.
-    // (Not one full-page shot: offscreen sections use content-visibility and only render near the viewport.)
-    const ids = await page.evaluate(() => [...document.querySelectorAll('.scene, .footer')].map((e, i) => { e.dataset.k = String(i); return e.classList[1] || 'footer'; }));
-    for (let i = 0; i < ids.length; i++) {
-      await page.evaluate((k) => document.querySelector(`[data-k="${k}"]`).scrollIntoView(), String(i));
-      await page.waitForTimeout(700);
-      await page.screenshot({ path: `${OUT}/static-${vp.name}-${ids[i]}.jpg`, type: 'jpeg', quality: 60 });
+/** Each size is shared between two pages, which work at the same time. */
+async function photographSize(browser, url, size) {
+  const half = Math.ceil(wanted.length / 2);
+  const parts = [wanted.slice(0, half), wanted.slice(half)].filter((ids) => ids.length);
+  const rows = await Promise.all(parts.map((ids) => photograph(browser, url, size, ids)));
+  await layOut(rows.flat(), size);
+}
+
+async function layOut(rows, size) {
+  const [width, height] = size.split('x').map(Number);
+  const w = width < 640 ? 230 : 460;
+  const h = Math.round((w * height) / width);
+  const gap = 6;
+  const tiles = rows.flatMap((row, y) =>
+    row.map(async (picture, x) => ({
+      input: await sharp(picture).resize(w, h).toBuffer(),
+      left: gap + x * (w + gap),
+      top: gap + y * (h + gap),
+    })),
+  );
+  const file = `shots/sheet-${size}${suffix}.jpg`;
+  await sharp({
+    create: {
+      width: gap + points.length * (w + gap),
+      height: gap + rows.length * (h + gap),
+      channels: 3,
+      background: '#444',
+    },
+  })
+    .composite(await Promise.all(tiles))
+    .jpeg({ quality: 82 })
+    .toFile(file);
+  console.log(file);
+}
+
+await mkdir('shots', { recursive: true });
+await withSite(
+  async (url) => {
+    const browser = await launchChrome();
+    try {
+      await Promise.all(options.size.map((size) => photographSize(browser, url, size)));
+    } finally {
+      await browser.close();
     }
-    await page.close();
-  }
-}
-
-await browser.close();
-console.log(errors.length ? `Errors:\n${errors.join('\n')}` : 'No console errors.');
+  },
+  { fresh: !options.built },
+);
+console.log(errors.length ? `Errors:\n${errors.join('\n')}` : 'No errors in the console.');
+process.exitCode = errors.length ? 1 : 0;

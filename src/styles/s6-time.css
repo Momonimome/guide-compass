@@ -1,32 +1,97 @@
-/* S6 · Time. TIME fitted to the viewport width (REF-B). T and M sit behind the chain, I and E in front. */
-.fitword { font: 400 calc((100vw - 2 * var(--m)) / 1.95) / 0.8 var(--f-display); text-transform: uppercase; white-space: nowrap; color: var(--bone); display: flex; justify-content: center; }
-.fitword .l { display: inline-block; }
-.s6__field { display: none; }
-.s6 .off { visibility: visible; }
-.s6__copy { display: grid; gap: 12px; color: var(--bone); }
-.s6__copy .accent { max-width: 20em; }
+/* S6 · Time. TIME spans the page: T and M stand behind the chain, I and E in front of it. */
+.s6__word {
+  display: flex;
+  justify-content: center;
+  white-space: nowrap;
+  text-transform: uppercase;
+  color: var(--bone);
+  font: 400 calc((100vw - 2 * var(--m)) / 1.95) / 0.8 var(--f-display);
+}
+.s6__field {
+  display: none;
+}
+.s6__copy {
+  display: grid;
+  gap: 12px;
+  color: var(--bone);
+}
+.s6__copy .accent {
+  max-width: 20em;
+}
 
-.is-motion .s6 { height: 100vh; min-height: 0; padding: 0; display: block; z-index: 5; background: var(--bone); }
-.is-motion .s6.is-dark { background: transparent; }
+.is-motion .s6 {
+  height: 100vh;
+  min-height: 0;
+  margin-top: -100vh;
+  padding: 0;
+  display: block;
+  z-index: 5;
+  pointer-events: none;
+}
 .is-motion .s6__field {
-  display: block; position: absolute; inset: 0; background: var(--black);
+  display: block;
+  position: absolute;
+  inset: 0;
+  background: var(--black);
   clip-path: circle(0px at 50% 50%);
 }
-.is-motion .s6.is-dark .s6__field { visibility: hidden; }
-.is-motion .s6__back { position: absolute; inset: 0; display: grid; align-items: center; }
-.is-motion .s6 .off, .front .off { visibility: hidden; }
-.front-copy { position: fixed; inset: 0; z-index: 31; pointer-events: none; visibility: hidden; mix-blend-mode: difference; will-change: transform; }
-.front-copy .s6__copy { position: absolute; left: var(--m); bottom: calc(var(--m) + 64px); width: calc(5 * var(--col) + 4 * var(--g)); color: var(--bone); }
-/* Landscape: keep the whole block inside the letters' height (TIME's caps end at about
-   50vh + 0.235 x its width), so lines only cross the letters' sides, never their bottom edge. */
-@media (min-width: 640px) and (min-aspect-ratio: 1/1) {
-  .front-copy .s6__copy { bottom: max(calc(var(--m) + 64px), calc(50vh - 0.235 * (100vw - 2 * var(--m)) + 24px)); }
+.is-motion .s6.is-dark .s6__field {
+  visibility: hidden;
 }
 
-/* Front layer: fixed over the canvas, follows S6 while it is on screen. */
-.front { display: none; }
-.is-motion .front { display: block; position: fixed; inset: 0; z-index: 30; pointer-events: none; visibility: hidden; }
-.front__time { position: absolute; inset: 0; display: grid; align-items: center; will-change: transform; }
-@media (max-width: 639px) {
-  .front-copy .s6__copy { width: auto; right: var(--m); }
+/* scenes/s6-time.ts sets the font size and the top. Spare width goes between the letters. */
+.is-motion .s6__word {
+  position: absolute;
+  left: var(--m);
+  right: var(--m);
+  top: 50%;
+  transform: translateY(-50%);
+  justify-content: space-between;
+}
+/* The letters, not the heading, which would take "Time" away from screen readers. */
+.is-motion .s6 .s6__word .l {
+  visibility: hidden;
+}
+.is-motion .s6.is-dark .s6__word .l:not(.is-off) {
+  visibility: visible;
+}
+
+/* The second layer, above the canvas. It follows S6 while S6 is on screen. */
+.front {
+  display: none;
+}
+.is-motion .front {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+  visibility: hidden;
+  will-change: transform;
+}
+.is-motion .front .is-off {
+  visibility: hidden;
+}
+
+/* One strip of copy, between TIME and the fixed row (timeBand() in scenes/poses.ts). */
+.is-motion .s6__copy {
+  position: absolute;
+  left: var(--m);
+  right: var(--m);
+  bottom: calc(var(--m) + 34px + clamp(12px, 2.4vh, 26px));
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: calc(2 * var(--g));
+}
+.is-motion .s6__copy .accent {
+  max-width: none;
+}
+/* Where the letters are as wide as the page they leave room below, and the copy stacks. */
+@media (max-width: 639px), (max-aspect-ratio: 13 / 10) {
+  .is-motion .s6__copy {
+    display: grid;
+    gap: 12px;
+    bottom: calc(var(--m) + 64px + var(--vb));
+  }
 }

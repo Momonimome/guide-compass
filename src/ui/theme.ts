@@ -1,13 +1,11 @@
-/** grey: the macro dial fills the screen (S3 to the start of S4), so the interface turns ink. */
+/**
+ * What lies behind the fixed interface: the black page, the bone field, the red of S4, or the
+ * grey dial seen so close that it fills the screen. tokens.css gives each its colours.
+ */
 export type Theme = 'dark' | 'light' | 'red' | 'grey';
 
-let current: Theme = 'dark';
 const root = document.documentElement;
 
-/** The fixed interface takes its colour from data-theme. No blend modes. */
-export function setTheme(t: Theme) {
-  if (t === current) return;
-  current = t;
-  root.dataset.theme = t;
+export function setTheme(theme: Theme) {
+  if (root.dataset.theme !== theme) root.dataset.theme = theme;
 }
-

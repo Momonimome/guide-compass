@@ -1,0 +1,22 @@
+/* The 404 page. */
+@import "./tokens.css";
+@import "./base.css";
+@import "./ui.css";
+
+.nf {
+  min-height: 100vh;
+}
+.nf__main {
+  min-height: 100vh;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 36px;
+  padding: var(--m);
+  text-align: center;
+}
+.nf__title {
+  color: var(--bone);
+  line-height: 0.9;
+  text-wrap: balance;
+} /* stacked caps need a little air */

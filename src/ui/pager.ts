@@ -1,23 +1,26 @@
-/** Counter such as 1/8 and eight marks. Each mark scrolls to its scene. */
-export class Pager {
-  private marks: HTMLButtonElement[];
-  private n: HTMLElement;
-  private active = -1;
+import { find, findAll } from '../lib/dom';
 
-  constructor(root: HTMLElement, go: (id: string) => void) {
-    this.marks = Array.from(root.querySelectorAll<HTMLButtonElement>('.pager__mark'));
-    this.n = root.querySelector('.pager__n')!;
-    this.marks.forEach((m) => m.addEventListener('click', () => go(m.dataset.to!)));
-    this.set(0);
+/** Eight marks, one for each scene, and a count such as 1/8. A mark scrolls to its scene. */
+export class Pager {
+  private readonly marks: HTMLButtonElement[];
+  private readonly count: HTMLElement;
+  private current = -1;
+
+  constructor(root: HTMLElement, goTo: (sceneId: string) => void) {
+    this.marks = findAll<HTMLButtonElement>('.pager__mark', root);
+    this.count = find('.pager__n', root);
+    for (const mark of this.marks) {
+      mark.addEventListener('click', () => goTo(mark.dataset.to ?? 's1'));
+    }
+    this.show(0);
   }
 
-  set(i: number) {
-    if (i === this.active) return;
-    this.active = i;
-    this.n.textContent = String(i + 1);
-    this.marks.forEach((m, j) => {
-      if (j === i) m.setAttribute('aria-current', 'true');
-      else m.removeAttribute('aria-current');
-    });
+  /** Marks the scene at `index` as the current one. */
+  show(index: number) {
+    if (index === this.current) return;
+    this.marks[this.current]?.removeAttribute('aria-current');
+    this.marks[index]?.setAttribute('aria-current', 'true');
+    this.count.textContent = String(index + 1);
+    this.current = index;
   }
 }

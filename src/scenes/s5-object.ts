@@ -1,141 +1,152 @@
 import gsap from 'gsap';
-import { scrubbed } from './make';
-import type { Ctx, Scene } from './types';
+import { find, findAll } from '../lib/dom';
+import { clamp, lerp, span } from '../lib/math';
+import { isNarrow } from '../lib/viewport';
+import { dragRow } from '../ui/drag-row';
+import { dragToScroll } from '../ui/drag-scroll';
+import { pageMargin } from '../ui/rows';
+import { scrubbed } from './scrub';
+import type { Scene, SceneContext } from './types';
 
-/** Refits the card scale after a resize (set by setupObject). */
-let refitObject = () => {};
+/** The part of the scene during which the cards travel. */
+const TRAVEL = { from: 0.04, length: 0.88 };
+/** Odd and even cards drift apart by this share of the viewport's height as they cross. */
+const DRIFT = 0.0075;
 
 /**
- * S5 · The object (pinned 300vh, REF-C). Bone field, the 3D canvas off.
- * A horizontal truck: the card row travels right to left, linear with scroll. It can
- * also be dragged (with inertia), which simply scrolls the page. On phones: a native
- * horizontal scroller with centre snap, not pinned.
+ * S5 · The object. A bone field, with the 3D canvas off. The row of cards travels from right
+ * to left as the page scrolls, and can be dragged too, which simply scrolls the page. On
+ * phones the row is a native horizontal scroller with centre snap.
  */
-export function setupObject(ctx: Ctx): Scene {
-  const el = document.querySelector<HTMLElement>('.s5')!;
-  const clumps = Array.from(el.querySelectorAll<HTMLElement>('.clump'));
-  const row = el.querySelector<HTMLElement>('.row')!;
-  const track = el.querySelector<HTMLElement>('.row__track')!;
-  const cards = Array.from(track.querySelectorAll<HTMLElement>('.card'));
-  const imgCards = cards.filter((c) => c.classList.contains('card--img'));
-  const counter = el.querySelector<HTMLElement>('.s5__n')!;
-  const pinned = !ctx.phone;
+export function objectScene(ctx: SceneContext): Scene {
+  const el = find('.s5');
+  const row = find('.row', el);
+  const strip = find('.row__track', row);
+  const cards = findAll('.card', strip);
+  const pictures = cards.filter((card) => card.classList.contains('card--img'));
+  const counter = find('.s5__n', el);
+  // Fetched now, behind the preloader, so that no card arrives empty.
+  for (const image of findAll<HTMLImageElement>('img', strip)) image.loading = 'eager';
+  const [left, , right] = findAll('.clump', el);
+  const travels = !ctx.phone;
 
-  // Card scale: 1 at 1440 wide, scaled with the viewport width below 1280, and capped so
-  // the tallest card and its caption fit between the sentence and the counter.
-  const setK = () => {
-    if (!pinned) return;
-    const byW = ctx.vw >= 1280 ? 1 : ctx.vw / 1280;
-    const byH = (ctx.vh * 0.5 - 96) / 440;
-    el.style.setProperty('--k', Math.max(0.45, Math.min(1, byW, byH)).toFixed(3));
+  const { track, timeline } = scrubbed(ctx, 's5', el, {
+    pin: true,
+    end: () => `+=${ctx.scrollLength(travels ? 240 : 110)}`,
+    sized: true,
+  });
+
+  /** Centre of each card, in px from the left end of the strip. */
+  let centres: number[] = [];
+  const measure = () => {
+    if (travels) {
+      // As large as the screen is wide, but never so large that the tallest card and its
+      // caption would not fit between the sentence and the counter.
+      const byWidth = ctx.vw / (isNarrow(ctx) ? 900 : 1280);
+      const byHeight = (ctx.vh * 0.5 - 96) / 440;
+      el.style.setProperty('--k', clamp(Math.min(byWidth, byHeight), 0.45, 1.4).toFixed(3));
+    }
+    centres = cards.map((card) => card.offsetLeft + card.offsetWidth / 2);
   };
-  setK();
-  refitObject = setK;
+  measure();
 
-  const { tl, st } = scrubbed(el, { pin: pinned, start: pinned ? 'top top' : 'top bottom', end: () => (pinned ? `+=${ctx.len(300)}` : 'bottom top') });
+  // The headline's letters drift apart into three clumps, and close again at the end.
+  timeline
+    .fromTo(left, { x: 0 }, { x: '-0.35em', duration: 0.2, ease: 'power2.out' }, 0)
+    .fromTo(right, { x: 0 }, { x: '0.35em', duration: 0.2, ease: 'power2.out' }, 0)
+    .to([left, right], { x: 0, duration: 0.15, ease: 'power2.inOut' }, 0.85);
 
-  // Headline letters drift apart into three clumps (0.35em gaps), and close again at the end.
-  tl.fromTo(clumps[0], { x: 0 }, { x: '-0.35em', duration: 0.2, ease: 'power2.out' }, 0)
-    .fromTo(clumps[2], { x: 0 }, { x: '0.35em', duration: 0.2, ease: 'power2.out' }, 0)
-    .to(clumps[0], { x: 0, duration: 0.15, ease: 'power2.inOut' }, 0.85)
-    .to(clumps[2], { x: 0, duration: 0.15, ease: 'power2.inOut' }, 0.85);
-
-  // Truck: left edge of card 1 at x 55% to right edge of card 9 at x 45%.
-  const startX = () => ctx.vw * 0.55;
-  const endX = () => ctx.vw * 0.45 - track.scrollWidth;
-  if (pinned) {
-    tl.fromTo(track, { x: startX }, { x: endX, duration: 0.84, ease: 'none' }, 0.08);
-    // Keyboard: tabbing to a control on a card that is off screen scrolls the truck until
-    // that card is centred (after the browser's own focus scroll, hence the frame's wait).
-    track.addEventListener('focusin', (e) => {
-      const t = e.target as Element;
-      // Keyboard focus only: a mouse press focuses links too, and moving the row then would
-      // pull the pill out from under the pointer before the click lands.
-      if (!t.matches(':focus-visible')) return;
-      const card = t.closest<HTMLElement>('.card');
-      if (!card) return;
-      requestAnimationFrame(() => {
-        const r = card.getBoundingClientRect();
-        const want = (gsap.getProperty(track, 'x') as number) + ctx.vw / 2 - (r.left + r.width / 2);
-        const t = Math.min(1, Math.max(0, (want - startX()) / (endX() - startX())));
-        const y = st.start + (0.08 + 0.84 * t) * (st.end - st.start);
-        if (ctx.lenis) ctx.lenis.scrollTo(y, { immediate: true });
-        else window.scrollTo({ top: y, behavior: 'instant' });
-      });
-    });
+  // From margin to margin. A row that fits the screen stands still in the middle of it.
+  const spare = () => ctx.vw - strip.scrollWidth;
+  const from = () => Math.max(pageMargin(ctx.vw), spare() / 2);
+  const to = () => Math.min(from(), spare() - pageMargin(ctx.vw));
+  if (travels) {
+    timeline.fromTo(
+      strip,
+      { x: from },
+      { x: to, duration: TRAVEL.length, ease: 'none' },
+      TRAVEL.from,
+    );
   }
 
-  // Drag (pointer devices): dragging the row scrolls the page; release carries inertia
-  // (calm mode, without Lenis: native scrolling, and the release does not glide).
-  if (pinned && ctx.cursor.fine) {
-    const lenis = ctx.lenis;
-    const scrollY = () => (lenis ? lenis.scroll : window.scrollY);
-    let down = false, x0 = 0, s0 = 0, lastX = 0, lastT = 0, v = 0;
-    const ratio = () => (st.end - st.start) * 0.84 / Math.max(1, track.scrollWidth + ctx.vw * 0.1);
-    row.addEventListener('pointerdown', (e) => {
-      if (e.pointerType !== 'mouse' || (e.target as Element).closest('a, button')) return;
-      down = true;
-      x0 = lastX = e.clientX;
-      lastT = performance.now();
-      s0 = scrollY();
-      v = 0;
-      row.setPointerCapture(e.pointerId);
-    });
-    row.addEventListener('pointermove', (e) => {
-      if (!down) return;
-      const now = performance.now();
-      const dt = Math.max(1, now - lastT);
-      v = 0.8 * v + 0.2 * ((e.clientX - lastX) / dt);
-      lastX = e.clientX;
-      lastT = now;
-      const y = s0 - (e.clientX - x0) * ratio();
-      if (lenis) lenis.scrollTo(y, { immediate: true });
-      else window.scrollTo({ top: y, behavior: 'instant' });
-    });
-    const up = (e: PointerEvent) => {
-      if (!down) return;
-      down = false;
-      if (row.hasPointerCapture(e.pointerId)) row.releasePointerCapture(e.pointerId);
-      if (!lenis) return;
-      const target = Math.min(st.end, Math.max(st.start, lenis.scroll - v * 380 * ratio()));
-      lenis.scrollTo(target, { duration: 0.9, easing: (t) => 1 - Math.pow(1 - t, 3) });
+  const stripX = () => (travels ? Number(gsap.getProperty(strip, 'x')) : -row.scrollLeft);
+
+  /** The scroll positions between which the cards travel. */
+  const range = () => {
+    const { start, end } = track.trigger;
+    return {
+      start: lerp(start, end, TRAVEL.from),
+      end: lerp(start, end, TRAVEL.from + TRAVEL.length),
     };
-    row.addEventListener('pointerup', up);
-    row.addEventListener('pointercancel', up);
+  };
+
+  if (travels) {
+    keepFocusInView();
+    dragToScroll(row, {
+      glides: !ctx.calm,
+      ratio: () => (range().end - range().start) / Math.max(ctx.vw / 4, from() - to()),
+      range,
+      jumpTo: ctx.jumpTo,
+    });
+  } else {
+    dragRow(row);
   }
 
-  let lastN = -1;
+  /** Tabbing to a link on a card that is off screen scrolls the page until it is centred. */
+  function keepFocusInView() {
+    strip.addEventListener('focusin', (event) => {
+      const target = event.target as Element;
+      // Only for the keyboard: moving the row under a mouse press would lose the click.
+      if (!target.matches(':focus-visible')) return;
+      const index = cards.findIndex((card) => card.contains(target));
+      if (index < 0) return;
+      const progress = span(centres[index], ctx.vw / 2 - from(), ctx.vw / 2 - to());
+      const { start, end } = range();
+      // A frame later, after the browser's own scroll to the focused element.
+      requestAnimationFrame(() => ctx.jumpTo(lerp(start, end, progress)));
+    });
+  }
+
+  let shown = -1;
+  let last = Number.NaN;
   return {
-    id: 's5',
-    el,
-    st,
-    progress: () => tl.progress(),
-    canvas: () => false,
+    ...track,
     theme: () => 'light',
-    // Where the pager and menu land: S5's top at the top of the screen (on phones the
-    // trigger starts a screen earlier, with S5 still below the fold).
-    start: () => (pinned ? st.start : st.end - el.offsetHeight),
-    update() {
-      // Odd and even cards drift 1.5% apart vertically as they cross; the counter names
-      // the image card nearest the centre.
-      const mid = ctx.vw / 2;
-      let best = 0, bestD = Infinity;
-      cards.forEach((c, i) => {
-        const r = c.getBoundingClientRect();
-        const cx = r.left + r.width / 2;
-        if (pinned) {
-          const k = Math.max(-1, Math.min(1, (cx - mid) / mid));
-          c.style.translate = `0 ${((i % 2 ? -1 : 1) * 0.0075 * ctx.vh * k).toFixed(2)}px`;
+    landing: () => track.trigger.start,
+    update(p) {
+      if (!track.trigger.isActive && p === last) return;
+      last = p;
+      const x = stripX();
+      const middle = ctx.vw / 2;
+      // The eye moves along the row as it passes, from the first card to the last.
+      const through = span(p, TRAVEL.from, TRAVEL.from + TRAVEL.length);
+      const eye = travels
+        ? lerp(from() + centres[0], to() + (centres.at(-1) ?? 0), through)
+        : middle;
+      let nearest = 0;
+      let distance = Number.POSITIVE_INFINITY;
+      cards.forEach((card, i) => {
+        const offset = x + centres[i] - middle;
+        if (travels) {
+          const side = i % 2 ? -1 : 1;
+          const drift = side * DRIFT * ctx.vh * clamp(offset / middle, -1, 1);
+          card.style.translate = `0 ${drift.toFixed(2)}px`;
         }
-        const j = imgCards.indexOf(c);
-        if (j >= 0 && Math.abs(cx - mid) < bestD) { bestD = Math.abs(cx - mid); best = j; }
+        const picture = pictures.indexOf(card);
+        const fromEye = Math.abs(x + centres[i] - eye);
+        if (picture >= 0 && fromEye < distance) {
+          distance = fromEye;
+          nearest = picture;
+        }
       });
-      if (best !== lastN) { lastN = best; counter.textContent = String(best + 1); }
+      if (nearest !== shown) {
+        shown = nearest;
+        counter.textContent = String(nearest + 1);
+      }
+    },
+    resize() {
+      measure();
+      last = Number.NaN;
     },
   };
-}
-
-export function resizeObject() {
-  refitObject();
-  gsap.set('.s5 .card', { clearProps: 'translate' });
 }

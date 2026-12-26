@@ -1,39 +1,79 @@
 import * as THREE from 'three';
+import { breathe } from '../lib/frame';
+
+interface Light {
+  /** Width and height in mm. */
+  size: [number, number];
+  position: [number, number, number];
+  brightness: number;
+}
 
 /**
- * A small studio built in code: a black box holding emissive rectangles,
- * baked with PMREMGenerator into scene.environment. No HDRI file.
- * Units are millimetres.
+ * A photographer's studio: a black room holding a few glowing panels, all aimed at the
+ * Compass. Metal shows only what it reflects, so these panels are what gives it form.
  */
-export function buildStudio(renderer: THREE.WebGLRenderer, opts: { fills?: boolean } = {}): THREE.Texture {
-  const fills = opts.fills ?? true;
-  const scene = new THREE.Scene();
-  const disposables: { dispose(): void }[] = [];
+const KEY: Light[] = [
+  { size: [420, 300], position: [-300, 350, 300], brightness: 6 },
+  // A tall strip behind the right shoulder: the long highlight down the case's edge.
+  { size: [60, 600], position: [350, 0, -150], brightness: 9 },
+  // Its quieter twin on the left, so the dark side still parts from the black page.
+  { size: [40, 520], position: [-380, 40, -170], brightness: 3.5 },
+];
 
-  const boxGeo = new THREE.BoxGeometry(2400, 2400, 2400);
-  const boxMat = new THREE.MeshBasicMaterial({ color: 0x000000, side: THREE.BackSide });
-  scene.add(new THREE.Mesh(boxGeo, boxMat));
-  disposables.push(boxGeo, boxMat);
+/**
+ * Broad, dim panels that put a soft gradient on faces turned to the camera. The crystal goes
+ * without them: on its dome their edges would read as bands across the dial.
+ */
+const FILL: Light[] = [
+  { size: [500, 500], position: [0, -300, 300], brightness: 0.6 },
+  { size: [1600, 700], position: [0, 420, 1000], brightness: 1.4 },
+  // Two tall windows, seen in the lid: one when it is closed, the other when it stands open.
+  { size: [170, 620], position: [-430, 20, 400], brightness: 3.4 },
+  { size: [150, 620], position: [430, 60, 300], brightness: 1.6 },
+];
 
-  const rect = (w: number, h: number, pos: [number, number, number], intensity: number) => {
-    const geo = new THREE.PlaneGeometry(w, h);
-    const mat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 1, 1).multiplyScalar(intensity), side: THREE.DoubleSide });
-    const m = new THREE.Mesh(geo, mat);
-    m.position.set(...pos);
-    m.lookAt(0, 0, 0);
-    scene.add(m);
-    disposables.push(geo, mat);
+/** The studio as environment maps: one with every light, and one with the key lights only. */
+export interface Studio {
+  full: THREE.Texture;
+  keyOnly: THREE.Texture;
+}
+
+/** Bakes the studio. Both maps share one generator, whose shaders are slow to compile. */
+export async function buildStudio(renderer: THREE.WebGLRenderer): Promise<Studio> {
+  const generator = new THREE.PMREMGenerator(renderer);
+  const bake = (lights: Light[]) => {
+    const room = buildRoom(lights);
+    const { texture } = generator.fromScene(room.scene, 0, 1, 5000);
+    room.dispose();
+    return texture;
   };
-  rect(400, 300, [-300, 350, 300], 6); // key softbox
-  rect(60, 600, [350, 0, -150], 9); // strip light: the long highlight down the case edge
-  // The fill card and scrim light the metal. The crystal gets a studio without them:
-  // on its dome the card's hard top edge reads as a band across the dial.
-  if (fills) rect(500, 500, [0, -300, 300], 0.6); // fill card
-  if (fills) rect(1600, 700, [0, 420, 1000], 1.4); // big front scrim above the lens: a soft sheen on faces turned to camera
+  const full = bake([...KEY, ...FILL]);
+  await breathe();
+  const keyOnly = bake(KEY);
+  generator.dispose();
+  return { full, keyOnly };
+}
 
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  const rt = pmrem.fromScene(scene, 0, 1, 5000);
-  pmrem.dispose();
-  disposables.forEach((d) => d.dispose());
-  return rt.texture;
+function buildRoom(lights: Light[]) {
+  const scene = new THREE.Scene();
+  const box = new THREE.BoxGeometry(2400, 2400, 2400);
+  const panel = new THREE.PlaneGeometry(1, 1);
+  const walls = new THREE.MeshBasicMaterial({ color: '#000', side: THREE.BackSide });
+  const materials = [walls];
+  scene.add(new THREE.Mesh(box, walls));
+
+  for (const { size, position, brightness } of lights) {
+    const glow = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
+    glow.color.setScalar(brightness);
+    const mesh = new THREE.Mesh(panel, glow);
+    mesh.scale.set(size[0], size[1], 1);
+    mesh.position.set(...position);
+    mesh.lookAt(0, 0, 0);
+    scene.add(mesh);
+    materials.push(glow);
+  }
+  const dispose = () => {
+    for (const item of [box, panel, ...materials]) item.dispose();
+  };
+  return { scene, dispose };
 }

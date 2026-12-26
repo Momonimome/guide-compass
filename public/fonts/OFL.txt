@@ -1,10 +1,11 @@
-Fonts in this folder, used unmodified (WOFF2 subsets from Fontsource):
+Fonts in this folder. Each is a modified version of the original: a WOFF2 subset, cut down to the
+characters this site uses by scripts/fonts.mjs. Outfit also keeps only the weights 400 to 500.
 
-anton-latin-400-normal.woff2
+anton.woff2
   Copyright 2020 The Anton Project Authors (https://github.com/googlefonts/AntonFont.git)
-outfit-latin-wght-normal.woff2
+outfit.woff2
   Copyright 2021 The Outfit Project Authors (https://github.com/Outfitio/Outfit-Fonts)
-instrument-serif-latin-400-normal.woff2, instrument-serif-latin-400-italic.woff2
+instrument-serif.woff2, instrument-serif-italic.woff2
   Copyright 2022 The Instrument Serif Project Authors (https://github.com/Instrument/instrument-serif)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.

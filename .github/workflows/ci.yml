@@ -1,0 +1,106 @@
+# Checks every pull request and every push to main. On main, the build that passed then goes live
+# on GitHub Pages, whose source must be "GitHub Actions" (Settings > Pages > Build and deployment).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push to a pull request replaces the older run. On main, runs wait for one another, so
+# that a deployment is never cut off.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    name: Lint, types, unit tests, build, size
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: read
+    outputs:
+      base_path: ${{ steps.pages.outputs.base_path }}/
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      # The Pages address: base_path is '/<repository>' for a project site and '' for a custom
+      # domain; base_url is the full address, used for the canonical link and share image.
+      - id: pages
+        uses: actions/configure-pages@v6
+      - run: npm run check
+        env:
+          BASE_PATH: ${{ steps.pages.outputs.base_path }}/
+          SITE_URL: ${{ steps.pages.outputs.base_url }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: site
+          path: dist
+          retention-days: 7
+      - if: github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+
+  browsers:
+    name: Browser tests (${{ matrix.engine }})
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Chrome must pass before the site goes live. The other two are reported without holding it
+    # back, until they have a clean record here; then delete this line.
+    continue-on-error: ${{ matrix.engine != 'chromium' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { engine: chromium, projects: --project=desktop --project=phone }
+          - { engine: webkit, projects: --project=safari --project=iphone }
+          - { engine: firefox, projects: --project=firefox }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - uses: actions/download-artifact@v8
+        with:
+          name: site
+          path: dist
+      - run: npx playwright install --with-deps ${{ matrix.engine }}
+      - run: npx playwright test ${{ matrix.projects }}
+        env:
+          BASE_PATH: ${{ needs.build.outputs.base_path }}
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: browser-tests-${{ matrix.engine }}
+          path: reports/browser-tests
+          retention-days: 7
+
+  deploy:
+    name: Deploy to GitHub Pages
+    if: github.ref == 'refs/heads/main'
+    needs: [build, browsers]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

@@ -1,0 +1,18 @@
+{
+  "gzipKB": {
+    "html and css": 20,
+    "still layout javascript": 5,
+    "javascript before the 3D": 65,
+    "the 3D": 180,
+    "404 page javascript": 36
+  },
+  "transferKB": 450,
+  "lighthouse": {
+    "performance": 95,
+    "accessibility": 100,
+    "best-practices": 100,
+    "seo": 100
+  },
+  "largestPaintMs": 2000,
+  "layoutShift": 0.02
+}

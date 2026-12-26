@@ -1,0 +1,93 @@
+/* The still layout: without JavaScript, without WebGL, or with ?static. Each scene is a plain
+   section, as tall as the screen, with its copy and a picture of its last frame. */
+.scene {
+  position: relative;
+  min-height: 100vh;
+  padding: calc(var(--m) * 4) var(--m);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 28px;
+}
+.poster {
+  width: 100%;
+  height: auto;
+  max-height: 72vh;
+  object-fit: contain;
+}
+.is-motion .poster {
+  display: none;
+}
+
+html:not(.is-motion) .toprow {
+  display: grid;
+  position: absolute;
+  z-index: 50;
+  left: var(--m);
+  right: var(--m);
+  top: var(--m);
+  grid-template-columns: repeat(12, 1fr);
+  column-gap: var(--g);
+}
+html:not(.is-motion) .toprow__menu,
+html:not(.is-motion) .toprow__brand {
+  display: none;
+}
+html:not(.is-motion) .s1 {
+  padding-top: calc(var(--m) * 6);
+}
+html:not(.is-motion) .s3 {
+  background: var(--dial);
+  color: var(--ink);
+}
+html:not(.is-motion) .s3 .poster {
+  order: -1;
+}
+html:not(.is-motion) .s7 .s7__title {
+  order: -1;
+}
+html:not(.is-motion) .s8 .poster {
+  max-height: 50vh;
+}
+html:not(.is-motion) .s5 .row__track {
+  padding: 0 var(--m);
+}
+/* Offscreen sections skip style, layout and paint until they near the viewport. */
+html:not(.is-motion) .scene ~ .scene,
+html:not(.is-motion) .footer {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 100vh;
+}
+
+@media (max-width: 639px) {
+  html:not(.is-motion) .s1 {
+    padding-top: calc(var(--m) * 7.5);
+  }
+  html:not(.is-motion) .toprow {
+    grid-template-columns: 1fr;
+    row-gap: 10px;
+  }
+  html:not(.is-motion) .toprow > * {
+    grid-column: 1 / -1;
+    text-align: left;
+  }
+}
+
+/* Sections fade in as they arrive (src/still.ts). If that script never comes, they show anyway. */
+.is-static .scene > * {
+  transition: opacity 0.3s linear;
+}
+.is-static .scene:not(.s1, .is-in) > * {
+  opacity: 0;
+  animation: show 0s 5s forwards;
+}
+@keyframes show {
+  to {
+    opacity: 1;
+  }
+}
+
+/* Without scripts nothing would answer these. */
+.no-js .s7__controls {
+  display: none;
+}

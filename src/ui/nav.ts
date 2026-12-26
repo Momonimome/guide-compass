@@ -1,67 +1,77 @@
 import gsap from 'gsap';
+import { find, findAll } from '../lib/dom';
 
 /**
- * Anchor links scroll smoothly to their scene; the phone menu opens as a black
- * circle growing from the MENU pill. Escape or the same pill closes it.
+ * In-page links. Each goes to its scene through `goTo`, which knows about pinned scrolling.
+ * Returns the phone menu, for `goTo` to close.
  */
-export function initNav(go: (hash: string) => void) {
-  const calm = document.documentElement.classList.contains('is-calm');
-  const wipe = calm ? 0 : 0.9;
-  document.querySelectorAll<HTMLAnchorElement>('a[data-nav]').forEach((a) => {
-    a.addEventListener('click', (e) => {
-      const hash = a.getAttribute('href');
-      if (!hash || !hash.startsWith('#')) return;
-      e.preventDefault();
-      closeMenu(false);
-      go(hash);
+export function initNav(goTo: (hash: string) => void, calm: boolean) {
+  const menu = initMenu(calm);
+  for (const link of findAll<HTMLAnchorElement>('a[data-nav]')) {
+    link.addEventListener('click', (event) => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey) return; // for a new tab or window
+      event.preventDefault();
+      goTo(link.hash);
     });
-  });
+  }
+  return menu;
+}
 
-  const btn = document.querySelector<HTMLButtonElement>('.toprow__menu');
-  const menu = document.getElementById('menu');
-  if (!btn || !menu) return;
+/**
+ * The phone menu: a black circle that grows out of the MENU pill. Escape or the pill closes
+ * it, and while it is open the page behind it is out of reach of Tab and screen readers.
+ */
+function initMenu(calm: boolean) {
+  const button = find<HTMLButtonElement>('.toprow__menu');
+  const menu = find('.menu');
+  const behind = findAll('main, footer');
+  const duration = calm ? 0 : 0.9;
   let open = false;
 
-  const at = () => {
-    const r = btn.getBoundingClientRect();
-    return `${(r.left + r.width / 2).toFixed(1)}px ${(r.top + r.height / 2).toFixed(1)}px`;
+  const circle = (radius: number) => {
+    const { left, top, width, height } = button.getBoundingClientRect();
+    const x = (left + width / 2).toFixed(1);
+    const y = (top + height / 2).toFixed(1);
+    return { clipPath: `circle(${radius.toFixed(0)}px at ${x}px ${y}px)` };
   };
 
-  // While the menu is open, the page behind it is out of reach (Tab, screen readers).
-  const behind = (on: boolean) => document.querySelectorAll<HTMLElement>('main, footer').forEach((e) => (e.inert = on));
+  const setOpen = (next: boolean) => {
+    open = next;
+    button.setAttribute('aria-expanded', String(open));
+    document.documentElement.classList.toggle('menu-open', open);
+    for (const el of behind) el.inert = open;
+    gsap.killTweensOf(menu);
+  };
 
-  function openMenu() {
-    if (open) return;
-    open = true;
-    gsap.killTweensOf(menu!);
-    behind(true);
-    const o = at();
-    menu!.hidden = false;
-    btn!.setAttribute('aria-expanded', 'true');
-    document.documentElement.classList.add('menu-open');
-    const r = Math.hypot(window.innerWidth, window.innerHeight);
-    gsap.fromTo(menu, { clipPath: `circle(0px at ${o})` }, {
-      clipPath: `circle(${r.toFixed(0)}px at ${o})`, duration: wipe, ease: 'power3.inOut',
-    });
-    menu!.querySelector<HTMLElement>('a')?.focus({ preventScroll: true });
-  }
+  const show = () => {
+    setOpen(true);
+    menu.hidden = false;
+    const radius = Math.hypot(window.innerWidth, window.innerHeight);
+    gsap.fromTo(menu, circle(0), { ...circle(radius), duration, ease: 'power3.inOut' });
+    find('a', menu).focus({ preventScroll: true });
+  };
 
-  function closeMenu(focusBtn = true) {
+  const close = () => {
     if (!open) return;
-    open = false;
-    gsap.killTweensOf(menu!);
-    behind(false);
-    btn!.setAttribute('aria-expanded', 'false');
-    document.documentElement.classList.remove('menu-open');
+    setOpen(false);
     gsap.to(menu, {
-      clipPath: `circle(0px at ${at()})`, duration: wipe, ease: 'power3.inOut',
-      onComplete: () => { if (!open) menu!.hidden = true; },
+      ...circle(0),
+      duration,
+      ease: 'power3.inOut',
+      onComplete: () => {
+        menu.hidden = true;
+      },
     });
-    if (focusBtn) btn!.focus({ preventScroll: true });
-  }
+  };
 
-  btn.addEventListener('click', () => (open ? closeMenu() : openMenu()));
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && open) closeMenu();
+  const dismiss = () => {
+    close();
+    button.focus({ preventScroll: true });
+  };
+
+  button.addEventListener('click', () => (open ? dismiss() : show()));
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && open) dismiss();
   });
+  return { close };
 }
