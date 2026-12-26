@@ -52,11 +52,15 @@ html:not(.is-motion) .s8 .poster {
 html:not(.is-motion) .s5 .row__track {
   padding: 0 var(--m);
 }
-/* Offscreen sections skip style, layout and paint until they near the viewport. */
-html:not(.is-motion) .scene ~ .scene,
-html:not(.is-motion) .footer {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 100vh;
+/* Offscreen sections skip style, layout and paint until they near the viewport. Not in Safari,
+   where a jump to something inside such a section does not scroll. It is the only browser that
+   knows -webkit-hyphens. */
+@supports not (-webkit-hyphens: none) {
+  html:not(.is-motion) .scene ~ .scene,
+  html:not(.is-motion) .footer {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 100vh;
+  }
 }
 
 @media (max-width: 639px) {

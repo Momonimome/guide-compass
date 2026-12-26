@@ -42,7 +42,7 @@ Lighthouse, phone test, December 2026:
 
 | Version      | Performance | Accessibility | Best practices | SEO | Largest paint | Layout shift | Transfer |
 | ------------ | ----------- | ------------- | -------------- | --- | ------------- | ------------ | -------- |
-| Still layout | 100         | 100           | 100            | 100 | 1.7 s         | 0            | 116 KB   |
+| Still layout | 98 to 100   | 100           | 100            | 100 | 1.7 s         | 0            | 116 KB   |
 | 3D story     | 70          | 100           | 100            | 100 | 0.8 s         | 0            | 339 KB   |
 
 The 3D story's lower number is the cost of building a live 3D scene on a processor that the test

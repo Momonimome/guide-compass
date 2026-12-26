@@ -147,3 +147,4 @@ been fixed in the meantime. Duplicates are merged here.
 | 18  | Runtime | The slowest devices never reached the low tier, because their frames were taken for pauses.                 | Slow frames count, up to 100 ms each.                                              |
 | 19  | Form    | Its answer would have been printed across the pager; the button lost the focus; no check without scripts.   | The answer takes the note's place. The browser checks the address without scripts. |
 | 20  | Launch  | Opening the waitlist would have failed a test and stopped the deployment. A new domain needed a second run. | The test follows the configuration; the checklist names each step.                 |
+| 21  | Safari  | In the still layout, a jump to something inside a section off the screen did not scroll to it.              | Safari no longer puts off drawing them (`content-visibility`).                     |
