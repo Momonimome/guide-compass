@@ -3,7 +3,7 @@ import { LID_OPEN } from './gl/dimensions';
 import type { FinishId } from './gl/materials';
 import { basePose, distFor, type Pose } from './gl/pose';
 import { Stage } from './gl/stage';
-import { find } from './lib/dom';
+import { find, loadFonts } from './lib/dom';
 import { nextFrame } from './lib/frame';
 import { DEG } from './lib/math';
 import { isPhone, type View } from './lib/viewport';
@@ -20,6 +20,7 @@ import { emptyPose, finishesEnd, heroPose, openEnd, reserveEnd, timePose } from 
  */
 export async function drawPoster() {
   const id = new URLSearchParams(location.search).get('poster') ?? 's2';
+  await loadFonts();
   const stage = await Stage.create(find<HTMLCanvasElement>('canvas.stage'), guideLogo, true);
   const [kind, name, side] = id.split('-');
 

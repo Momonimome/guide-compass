@@ -2,7 +2,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import { fallBackOnce } from './fallback';
-import { find, findAll } from './lib/dom';
+import { find, findAll, loadFonts } from './lib/dom';
 import { Preloader } from './scenes/s0-preloader';
 import { Cursor } from './ui/cursor';
 
@@ -26,7 +26,7 @@ export async function boot() {
   const hidden = findAll('.skip, .toprow, main, footer, .bottomrow');
   for (const el of hidden) el.inert = true;
 
-  const fonts = document.fonts.ready.then(() => preloader.set(0.2));
+  const fonts = loadFonts().then(() => preloader.set(0.2));
   const start = async () => {
     const { startExperience } = await import('./experience');
     preloader.set(0.35);

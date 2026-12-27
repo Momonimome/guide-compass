@@ -13,6 +13,8 @@ export const BEZEL_INNER_RADIUS = 17.6;
 export const DOT_RADIUS = 2.1;
 /** Height of the enamel dome above the dial. */
 export const DOT_HEIGHT = 1.3;
+/** How far the dome's shadow reaches. It is centred, so it is the same on every side. */
+export const DOT_SHADOW_RADIUS = DOT_RADIUS * 1.8;
 
 /** Lid angle, in degrees, when fully open. */
 export const LID_OPEN = 150;

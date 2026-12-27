@@ -148,3 +148,12 @@ been fixed in the meantime. Duplicates are merged here.
 | 19  | Form    | Its answer would have been printed across the pager; the button lost the focus; no check without scripts.   | The answer takes the note's place. The browser checks the address without scripts. |
 | 20  | Launch  | Opening the waitlist would have failed a test and stopped the deployment. A new domain needed a second run. | The test follows the configuration; the checklist names each step.                 |
 | 21  | Safari  | In the still layout, a jump to something inside a section off the screen did not scroll to it.              | Safari no longer puts off drawing them (`content-visibility`).                     |
+
+## Round 10 — after the launch (the owner's own notes)
+
+| #   | Scene | Defect                                                                                            | Fix                                                                              |
+| --- | ----- | ------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| 1   | S3    | The dot's shadow was off centre and had a visible rim, so it looked like a circle gone wrong.     | It is centred, and fades out softly.                                             |
+| 2   | S6    | The chain seemed to stand still and only bend: at 120 Hz it moved about one whole link per frame. | It moves at the pace of the page, without a pause. A unit test holds it to that. |
+| 3   | S6    | On its way in, the Compass swept across the small text.                                           | The camera pulls back first, so the Compass arrives close to its final size.     |
+| 4   | Still | In the picture of S2, the lid was engraved in the wrong lettering.                                | The picture tool waits for the fonts. `document.fonts.ready` can be too early.   |

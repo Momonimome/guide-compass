@@ -1,12 +1,10 @@
 import { find, findAll } from '../lib/dom';
 import { clamp, ease, span } from '../lib/math';
 import { ClearOfRows, pageMargin } from '../ui/rows';
-import { timeBand, timePose } from './poses';
+import { TIME_IS_DARK, timeBand, timePose } from './poses';
 import { scrubbed } from './scrub';
 import type { Scene, SceneContext } from './types';
 
-/** The black circle has covered the screen by this point. */
-const IS_DARK = 0.12;
 /** Anton's capital height as a share of its font size. */
 const CAP_HEIGHT = 0.86;
 
@@ -57,21 +55,21 @@ export function timeScene(ctx: SceneContext): Scene {
     else origin ??= ctx.cursor.fine ? { ...ctx.cursor.position } : { x: ctx.vw / 2, y: ctx.vh / 2 };
     const { x, y } = origin ?? { x: 0, y: 0 };
     const farthest = Math.hypot(Math.max(x, ctx.vw - x), Math.max(y, ctx.vh - y));
-    const r = farthest * ease.quartInOut(span(p, 0, IS_DARK));
+    const r = farthest * ease.quartInOut(span(p, 0, TIME_IS_DARK));
     const next = `circle(${r.toFixed(1)}px at ${x.toFixed(1)}px ${y.toFixed(1)}px)`;
     if (next !== clip) field.style.clipPath = clip = next;
   };
 
   return {
     ...track,
-    theme: (p) => (p < IS_DARK ? 'light' : 'dark'),
+    theme: (p) => (p < TIME_IS_DARK ? 'light' : 'dark'),
     // Past the black circle, where the copy has faded in.
     landing: () => track.trigger.start + 0.25 * (track.trigger.end - track.trigger.start),
-    showsStage: (p) => p >= IS_DARK,
+    showsStage: (p) => p >= TIME_IS_DARK,
     pose: (p, out) => timePose(ctx, p, out),
     update(p) {
       growField(p);
-      const isDark = p >= IS_DARK;
+      const isDark = p >= TIME_IS_DARK;
       el.classList.toggle('is-dark', isDark);
 
       // The front layer is fixed, so it is moved by hand while the section is not pinned.

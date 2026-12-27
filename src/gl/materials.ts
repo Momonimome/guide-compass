@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { clamp01 } from '../lib/math';
+import { DOT_RADIUS, DOT_SHADOW_RADIUS } from './dimensions';
 import type { Tier } from './quality';
 import {
   contactShadowTexture,
@@ -96,7 +97,7 @@ export class Materials {
     });
     this.dotShadow = new THREE.MeshBasicMaterial({
       color: '#08080A',
-      alphaMap: contactShadowTexture(128),
+      alphaMap: contactShadowTexture(256, DOT_RADIUS / DOT_SHADOW_RADIUS),
       transparent: true,
       depthWrite: false,
     });

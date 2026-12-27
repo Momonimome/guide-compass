@@ -7,6 +7,7 @@ import {
   DIAL_RADIUS,
   DOT_HEIGHT,
   DOT_RADIUS,
+  DOT_SHADOW_RADIUS,
   PIVOT_Y,
   PIVOT_Z,
 } from './dimensions';
@@ -170,8 +171,7 @@ export class Compass {
     const { dial, dot, dotShadow } = this.materials;
     this.add(new THREE.CircleGeometry(DIAL_RADIUS, 128), dial);
 
-    // Lit from the top left, so the shadow falls a little down and to the right.
-    const shadow = new THREE.CircleGeometry(DOT_RADIUS * 1.75, 48).translate(0.45, -0.45, 0.02);
+    const shadow = new THREE.CircleGeometry(DOT_SHADOW_RADIUS, 96).translate(0, 0, 0.02);
     this.add(shadow, dotShadow, this.dot).renderOrder = 1;
     this.add(cap(DOT_RADIUS, DOT_HEIGHT, 64, 24), dot, this.dot);
     this.body.add(this.dot);

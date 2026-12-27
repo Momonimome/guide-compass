@@ -167,20 +167,35 @@ export function timeEnd(view: View): Pose {
   return { ...pose, dist: distFor(CASE_MM, 0.46), sx: 0.7, sy: line };
 }
 
+/** The black circle has covered the screen by this point of S6, and the chain appears. */
+export const TIME_IS_DARK = 0.12;
+/** The camera is at rest from here on. */
+const TIME_AT_REST = 0.92;
+/**
+ * How much of the chain passes by, in mm. At this length the links move about as fast as the
+ * page scrolls. Much faster, and they would jump a whole link or more between two frames; as
+ * all links look alike, the chain would then seem to stand still or to run backwards.
+ */
+const chainTracked = (view: View) => (view.phone ? 38 : 54); // the scene is shorter on phones
+
 /** Tracks along the chain in close-up, then pulls back to find the Compass at its end. */
 export function timePose(view: View, p: number, out: Pose) {
   const end = timeEnd(view);
   Object.assign(out, end);
-  // The pendant is rolled a quarter turn, so the chain's (x, y) is (-y, x) in the world.
-  const [x, y, z] = linePoint(250 - 242 * span(p, 0.2, 0.8));
-  const arrive = ease.cubicOut(span(p, 0.8, 0.92));
+  // The pendant is rolled a quarter turn, so the chain's (x, y) is (-y, x) in the world. The
+  // tracking goes on during the arrival, so the chain never stops on the way.
+  const [x, y, z] = linePoint(chainTracked(view) * (1 - span(p, TIME_IS_DARK, TIME_AT_REST)));
+  // First back, then across: the Compass comes into view close to its final size, and does not
+  // sweep over the copy.
+  const back = ease.cubicInOut(span(p, 0.68, 0.84));
+  const arrive = ease.cubicInOut(span(p, 0.72, TIME_AT_REST));
   out.tx = lerp(-y, 0, arrive);
   out.ty = lerp(x, 0, arrive);
   out.tz = lerp(z, 0, arrive);
   out.sx = lerp(0.5, end.sx, arrive);
   out.sy = lerp(timeBand(view).centre / view.vh, end.sy, arrive);
   const closeUp = distFor(2.15, 0.09); // one link is 9% of the viewport's height
-  out.dist = lerpLog(closeUp, end.dist, arrive);
+  out.dist = lerpLog(closeUp, end.dist, back);
 }
 
 // ---------- S7 · Finishes ----------

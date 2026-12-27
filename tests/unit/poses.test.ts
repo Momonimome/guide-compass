@@ -56,6 +56,19 @@ describe.each(views)('on a %s', (_, view) => {
     }
   });
 
+  it('the chain in S6 always moves on, at about the pace of the page', () => {
+    // Faster than a link's length per frame, it would seem to stand still. See poses.ts.
+    const screens = view.phone ? 1.4 : 2; // the scene's scroll length, in screens
+    const step = 0.01;
+    for (let p = poses.TIME_IS_DARK; p < 0.67; p += step) {
+      const now = at(poses.timePose, view, p);
+      const next = at(poses.timePose, view, p + step);
+      const pace = Math.abs(next.tx - now.tx) / viewHeight(now.dist) / (step * screens);
+      expect(pace).toBeGreaterThan(0.8);
+      expect(pace).toBeLessThan(1.6);
+    }
+  });
+
   it('the push into the dot never pulls back', () => {
     let last = Number.POSITIVE_INFINITY;
     for (let q = 0; q <= 1; q += 0.01) {

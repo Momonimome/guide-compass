@@ -2,6 +2,9 @@ import * as THREE from 'three';
 
 /** Textures drawn in code on 2D canvases: no image files to load for the model. */
 
+/** How dark a contact shadow is where the two things touch: 0 is clear, 1 is black. */
+const CONTACT_DENSITY = 0.5;
+
 function drawTexture(
   size: number,
   colorSpace: THREE.ColorSpace,
@@ -85,17 +88,21 @@ export function sunrayTexture(size: number) {
   return texture;
 }
 
-/** A soft round shadow as an alpha map: light where it is dense, black where it has faded out. */
-export function contactShadowTexture(size: number) {
+/**
+ * The soft shadow around the foot of something round, as an alpha map: light where it is dense,
+ * black where it has faded out. `foot` is the thing's radius as a share of the shadow's. The
+ * fade slows down toward the end, so the shadow has no visible rim.
+ */
+export function contactShadowTexture(size: number, foot: number) {
   return drawTexture(size, THREE.NoColorSpace, (ctx) => {
     const r = size / 2;
-    ctx.fillStyle = '#000';
-    ctx.fillRect(0, 0, size, size);
-    const g = ctx.createRadialGradient(r, r, r * 0.3, r, r, r);
-    g.addColorStop(0, '#d8d8d8');
-    g.addColorStop(0.45, '#5a5a5a');
-    g.addColorStop(1, '#000');
-    ctx.fillStyle = g;
+    const shadow = ctx.createRadialGradient(r, r, r * foot, r, r, r);
+    const stops = 12;
+    for (let i = 0; i <= stops; i++) {
+      const density = Math.round(255 * CONTACT_DENSITY * (1 - i / stops) ** 3);
+      shadow.addColorStop(i / stops, `rgb(${density},${density},${density})`);
+    }
+    ctx.fillStyle = shadow;
     ctx.fillRect(0, 0, size, size);
   });
 }

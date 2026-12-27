@@ -77,6 +77,8 @@ page as ordinary text for screen readers.
   Real transmission would draw the scene twice for the same picture.
 - **The dot is exactly `#D4121A`** when it fills the screen in S4. It is left out of tone mapping and
   flattens on the way, so the page's own red circle can take over unseen.
+- **The dot's shadow is even on every side.** The light comes from the top left, and the shadow once
+  fell the other way. Up close, inside a ring of words, that read as a mistake and not as light.
 - **Two quality tiers.** Weak graphics chips start on the low tier. Others drop to it if their first
   40 frames average more than 22 ms.
 
@@ -89,6 +91,9 @@ page as ordinary text for screen readers.
 - **S5's row on phones is a native horizontal scroller.** The section is held only briefly, and
   scrolling the page never moves the cards, which would fight the thumb.
 - **S5's crystal card shows the lid open,** because a closed lid hides the crystal.
+- **S6's chain keeps pace with the page.** The brief tracks along 240 mm of chain. At that speed the
+  links jump a whole link or more between two frames, and as they all look alike, the chain seems to
+  stand still. It now shows 54 mm, moves from the first frame, and hangs almost level.
 - **S6's copy has a strip of its own** below the letters, so small text never crosses TIME.
 - **S7 and S8 fade early.** Controls and text leave before they would slide under the fixed rows or,
   on phones, across the Compass.

@@ -13,7 +13,7 @@ export type Point = readonly [x: number, y: number, z: number];
 /** The first link hooks through the jump ring. */
 const START_Y = PIVOT_Y - 0.05;
 const LINE_LENGTH = 290;
-const LINE_SAG = 6;
+const LINE_SAG = 2;
 
 const HANGING_RIGHT: readonly Point[] = [
   [0, START_Y, -1.8],
