@@ -19,11 +19,14 @@ async function check(page: Page, scene?: string) {
 
 test('the still layout', async ({ page }) => {
   await page.goto('./?static');
-  // Sections fade in on arrival. Show them all, so that each one's contrast is measured.
+  // Sections fade in on arrival. Show them all at once, without the fade: a line that is still
+  // half faded would fail for its contrast.
   await page.evaluate(() => {
-    for (const scene of document.querySelectorAll('.scene')) scene.classList.add('is-in');
+    for (const part of document.querySelectorAll<HTMLElement>('.scene > *')) {
+      part.style.transition = 'none';
+      part.parentElement?.classList.add('is-in');
+    }
   });
-  await page.waitForTimeout(400);
   await check(page);
 });
 
